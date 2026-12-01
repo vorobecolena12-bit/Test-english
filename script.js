@@ -1,66 +1,56 @@
-$(document).ready(function () {
-    // Оновлений словник зі скріншотів тексту "Weird Inventions"
-    const fullDictionary = [
-        { ua: "суперечити / заперечувати", en: "contradict" },
-        { ua: "фізика", en: "physics" },
-        { ua: "зрошення / іригація", en: "irrigation" },
-        { ua: "хвиля", en: "wave" },
-        { ua: "химерний / дуже дивний", en: "bizarre" },
-        { ua: "розробляти / проектувати", en: "design" },
-        { ua: "вихід на пенсію / пенсія", en: "retirement" },
-        { ua: "трубка / труба", en: "tube" },
-        { ua: "клапан / відкидна стулка", en: "flap" },
-        { ua: "випадково", en: "accidentally" },
-        { ua: "зручний / корисний", en: "handy" },
-        { ua: "запускати (напр. сигналізацію)", en: "set off" },
-        { ua: "дивний / несподіваний (ідіома)", en: "out in left field" },
-        { ua: "бути в хорошій компанії (ідіома)", en: "be in good company" },
-        { ua: "винахід", en: "invention" },
-        { ua: "винахідник", en: "inventor" },
-        { ua: "винаходити", en: "invent" },
-        { ua: "нереалістичний", en: "unrealistic" },
-        { ua: "відстань", en: "distance" },
-        { ua: "танути / плавитися", en: "melt" },
-        { ua: "пустеля", en: "desert" },
-        { ua: "напрямок", en: "direction" },
-        { ua: "запобігати", en: "prevent" },
-        { ua: "крадіжка", en: "theft" },
-        { ua: "красти", en: "steal" },
-        { ua: "полум'я", en: "flame" },
-        { ua: "травмований / поранений", en: "injured" },
-        { ua: "безлад", en: "mess" },
-        { ua: "спраглий", en: "thirsty" },
-        { ua: "серйозний", en: "serious" },
-        { ua: "з'єднувати", en: "connect" },
-        { ua: "визначати", en: "determine" },
-        { ua: "експеримент", en: "experiment" },
-        { ua: "дослідник", en: "researcher" },
-        { ua: "клімат", en: "climate" },
-        { ua: "зрошувати", en: "irrigate" },
-        { ua: "дизайнер", en: "designer" },
-        { ua: "суперечність", en: "contradiction" },
-        { ua: "суперечливий", en: "contradictory" },
-        { ua: "дивовижно", en: "surprisingly" },
-        { ua: "традиційно", en: "traditionally" },
-        { ua: "з'єднання", en: "connection" },
-        { ua: "реальність", en: "reality" },
-        { ua: "медицина / ліки", en: "medicine" },
-        { ua: "базовий / основний", en: "basic" },
-        { ua: "прикріплений", en: "attached" }
-    ];
+const SHEET_URL = "ВСТАВ_СЮДИ_ПОСИЛАННЯ_TSV";
+const TEST_SIZE = 15;
 
-    const TEST_SIZE = 15;
+$(document).ready(async function () {
+    let fullDictionary = [];
     let testWords = [];
+    let currentTestSize = TEST_SIZE;
     let currentIndex = 0;
     let correctCount = 0;
     let wrongCount = 0;
     let cardStates = [];
     let userAnswers = [];
 
-    $("#total-dict-count").text(fullDictionary.length);
+    async function loadWordsFromSheet() {
+        if (!SHEET_URL || SHEET_URL === "https://docs.google.com/spreadsheets/d/e/2PACX-1vR1sejaorscaaf2PnpWtqyxICuFmvOnxd7Kf1nS2NE5ATPIdKwVXIs4qdw3BOoFwv2_dXzP-06qtUoJ/pub?gid=0&single=true&output=tsv") {
+            return [];
+        }
+
+        try {
+            const requestUrl = new URL(SHEET_URL);
+            requestUrl.searchParams.set("t", Date.now());
+
+            const response = await fetch(requestUrl);
+            if (!response.ok) {
+                throw new Error("Failed to fetch sheet");
+            }
+
+            const text = await response.text();
+            const rows = text.split(/\r?\n/);
+            const loadedWords = [];
+
+            for (let i = 0; i < rows.length; i++) {
+                const columns = rows[i].split("\t");
+                const en = columns[0] ? columns[0].trim() : "";
+                const ua = columns[1] ? columns[1].trim() : "";
+
+                if (i === 0 && (en.toLowerCase() === "en" || en.toLowerCase() === "word")) {
+                    continue;
+                }
+
+                if (en && ua) {
+                    loadedWords.push({ ua, en });
+                }
+            }
+
+            return loadedWords;
+        } catch (error) {
+            return [];
+        }
+    }
 
     function shuffleArray(array) {
-        let arr = [...array];
+        const arr = [...array];
         for (let i = arr.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -68,13 +58,26 @@ $(document).ready(function () {
         return arr;
     }
 
-    function startGame() {
+    async function startGame() {
+        $("#current-word").text("Завантаження...");
+        $("#translation-input").prop("disabled", true);
+
+        fullDictionary = await loadWordsFromSheet();
+        $("#total-dict-count").text(fullDictionary.length);
+
+        if (fullDictionary.length === 0) {
+            $("#current-word").text("Слів не знайдено");
+            $("#validation-error").text("Перевірте посилання на Google Таблицю");
+            return;
+        }
+
+        currentTestSize = Math.min(TEST_SIZE, fullDictionary.length);
         currentIndex = 0;
         correctCount = 0;
         wrongCount = 0;
-        cardStates = new Array(TEST_SIZE).fill(null);
-        userAnswers = new Array(TEST_SIZE).fill("");
-        testWords = shuffleArray(fullDictionary).slice(0, TEST_SIZE);
+        cardStates = new Array(currentTestSize).fill(null);
+        userAnswers = new Array(currentTestSize).fill("");
+        testWords = shuffleArray(fullDictionary).slice(0, currentTestSize);
 
         $("#correct-count").text(correctCount);
         $("#wrong-count").text(wrongCount);
@@ -83,9 +86,9 @@ $(document).ready(function () {
     }
 
     function showWord() {
-        let currentWord = testWords[currentIndex];
+        const currentWord = testWords[currentIndex];
         $("#current-word").text(currentWord.ua);
-        $("#step-counter").text((currentIndex + 1) + "/" + TEST_SIZE);
+        $("#step-counter").text((currentIndex + 1) + "/" + currentTestSize);
         $("#validation-error").text("");
         $("#word-card").removeClass("card-correct card-wrong");
 
@@ -103,15 +106,15 @@ $(document).ready(function () {
     }
 
     $("#word-card").click(function () {
-        if (cardStates[currentIndex] !== null) return;
+        if (testWords.length === 0 || cardStates[currentIndex] !== null) return;
 
-        let answer = $("#translation-input").val().trim().toLowerCase().replace(/\s+/g, " ");
+        const answer = $("#translation-input").val().trim().toLowerCase().replace(/\s+/g, " ");
         if (answer === "") {
             $("#validation-error").text("Введіть переклад англійською!");
             return;
         }
 
-        let englishRegex = /^[a-zA-Z\s-]+$/;
+        const englishRegex = /^[a-zA-Z\s-]+$/;
         if (!englishRegex.test(answer)) {
             $("#validation-error").text("Тільки англійські літери!");
             return;
@@ -121,7 +124,7 @@ $(document).ready(function () {
         $("#validation-error").text("");
         userAnswers[currentIndex] = answer;
 
-        let correctEn = testWords[currentIndex].en.toLowerCase();
+        const correctEn = testWords[currentIndex].en.toLowerCase();
 
         if (answer === correctEn) {
             correctCount++;
@@ -139,7 +142,7 @@ $(document).ready(function () {
         setTimeout(function () {
             if (!cardStates.includes(null)) {
                 showResults();
-            } else if (currentIndex < TEST_SIZE - 1) {
+            } else if (currentIndex < currentTestSize - 1) {
                 currentIndex++;
                 showWord();
             }
@@ -153,7 +156,7 @@ $(document).ready(function () {
     });
 
     $("#next-btn").click(function () {
-        if (currentIndex < TEST_SIZE - 1) {
+        if (currentIndex < currentTestSize - 1) {
             currentIndex++;
             showWord();
         }
@@ -167,14 +170,14 @@ $(document).ready(function () {
     });
 
     function showResults() {
-        let percentage = Math.round((correctCount / TEST_SIZE) * 100);
-        $("#modal-score").text(`Вірно: ${correctCount} з ${TEST_SIZE} (${percentage}%)`);
+        const percentage = Math.round((correctCount / currentTestSize) * 100);
+        $("#modal-score").text(`Вірно: ${correctCount} з ${currentTestSize} (${percentage}%)`);
 
-        if (correctCount >= 13) {
+        if (percentage >= 85) {
             $("#modal-level").text("Рівень: Advanced (Відмінно!)").css("color", "#10b981");
-        } else if (correctCount >= 10) {
+        } else if (percentage >= 65) {
             $("#modal-level").text("Рівень: Intermediate (Добре)").css("color", "#3b82f6");
-        } else if (correctCount >= 7) {
+        } else if (percentage >= 45) {
             $("#modal-level").text("Рівень: Elementary (Задовільно)").css("color", "#f59e0b");
         } else {
             $("#modal-level").text("Рівень: Beginner (Варто повторити слова)").css("color", "#ef4444");
@@ -185,7 +188,7 @@ $(document).ready(function () {
         $mistakesList.empty();
 
         let hasMistakes = false;
-        for (let i = 0; i < TEST_SIZE; i++) {
+        for (let i = 0; i < currentTestSize; i++) {
             if (cardStates[i] === false) {
                 hasMistakes = true;
                 $mistakesList.append(`
@@ -243,6 +246,10 @@ $(document).ready(function () {
     $("#dict-search").on("input", function () {
         renderDictionary($(this).val());
     });
+
+    $("#restart-btn").click(startGame);
+    await startGame();
+});
 
     $("#restart-btn").click(startGame);
     startGame();

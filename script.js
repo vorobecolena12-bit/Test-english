@@ -1,4 +1,4 @@
-const SHEET_URL = "ВСТАВ_СЮДИ_ПОСИЛАННЯ_TSV";
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR1sejaorscaaf2PnpWtqyxICuFmvOnxd7Kf1nS2NE5ATPIdKwVXIs4qdw3BOoFwv2_dXzP-06qtUoJ/pub?gid=0&single=true&output=tsv";
 const TEST_SIZE = 15;
 
 $(document).ready(async function () {

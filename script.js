@@ -1,49 +1,56 @@
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR1sejaorscaaf2PnpWtqyxICuFmvOnxd7Kf1nS2NE5ATPIdKwVXIs4qdw3BOoFwv2_dXzP-06qtUoJ/pub?gid=0&single=true&output=tsv";
 const TEST_SIZE = 15;
+const CHOICE_COUNT = 4;
 
 $(document).ready(async function () {
     let fullDictionary = [];
     let testWords = [];
+    let choiceOptions = [];
+    let flashcardQueue = [];
+    let flashcardRepeats = new Map();
+    let currentMode = "typing";
     let currentTestSize = TEST_SIZE;
     let currentIndex = 0;
     let correctCount = 0;
     let wrongCount = 0;
     let cardStates = [];
     let userAnswers = [];
+    let isShowingTranslation = false;
+    let hasRevealedCard = false;
+    let autoNextTimer = null;
 
     async function loadWordsFromSheet() {
         if (!SHEET_URL) {
-            return [];
+            throw new Error("Не вказано посилання на таблицю");
         }
 
-        try {
-            const response = await fetch(SHEET_URL, { cache: "no-store" });
-            if (!response.ok) {
-                throw new Error("Failed to fetch sheet");
-            }
+        const requestUrl = new URL(SHEET_URL);
+        requestUrl.searchParams.set("t", Date.now());
 
-            const text = await response.text();
-            const rows = text.split(/\r?\n/);
-            const loadedWords = [];
-
-            for (let i = 0; i < rows.length; i++) {
-                const columns = rows[i].split("\t");
-                const en = columns[0] ? columns[0].trim() : "";
-                const ua = columns[1] ? columns[1].trim() : "";
-
-                if (i === 0 && (en.toLowerCase() === "en" || en.toLowerCase() === "word")) {
-                    continue;
-                }
-
-                if (en && ua) {
-                    loadedWords.push({ ua, en });
-                }
-            }
-
-            return loadedWords;
-        } catch (error) {
-            return [];
+        const response = await fetch(requestUrl.toString());
+        if (!response.ok) {
+            throw new Error("HTTP помилка: " + response.status);
         }
+
+        const text = await response.text();
+        const rows = text.split(/\r?\n/);
+        const loadedWords = [];
+
+        for (let i = 0; i < rows.length; i++) {
+            const columns = rows[i].split("\t");
+            const en = columns[0] ? columns[0].trim() : "";
+            const ua = columns[1] ? columns[1].trim() : "";
+
+            if (i === 0 && (en.toLowerCase() === "en" || en.toLowerCase() === "word")) {
+                continue;
+            }
+
+            if (en && ua) {
+                loadedWords.push({ ua, en });
+            }
+        }
+
+        return loadedWords;
     }
 
     function shuffleArray(array) {
@@ -55,16 +62,61 @@ $(document).ready(async function () {
         return arr;
     }
 
-    async function startGame() {
-        $("#current-word").text("Завантаження...");
-        $("#translation-input").prop("disabled", true);
+    function buildChoiceOptions(correctWord) {
+        const distractors = [];
+        const usedAnswers = new Set([correctWord.en.toLowerCase()]);
+        const candidates = shuffleArray(fullDictionary);
 
-        fullDictionary = await loadWordsFromSheet();
+        for (const item of candidates) {
+            const normalizedEn = item.en.toLowerCase();
+            if (!usedAnswers.has(normalizedEn)) {
+                usedAnswers.add(normalizedEn);
+                distractors.push(item.en);
+            }
+            if (distractors.length === CHOICE_COUNT - 1) {
+                break;
+            }
+        }
+
+        return shuffleArray([correctWord.en, ...distractors]);
+    }
+
+    function updateModeInterface() {
+        $("#typing-wrapper").toggleClass("hidden", currentMode !== "typing");
+        $("#choice-wrapper").toggleClass("hidden", currentMode !== "choice");
+        $("#flashcard-actions").addClass("hidden");
+
+        const isFlashcards = currentMode === "flashcards";
+        $("#prev-btn, #next-btn").toggleClass("hidden", isFlashcards);
+        $("#correct-label").text(isFlashcards ? "Вивчено" : "Вірно");
+        $("#wrong-label").text(isFlashcards ? "Повторень" : "Невірно");
+    }
+
+    async function startGame(shouldReloadSheet = true) {
+        clearTimeout(autoNextTimer);
+        updateModeInterface();
+
+        if (shouldReloadSheet || fullDictionary.length === 0) {
+            $("#current-word").text("Завантаження...");
+            $("#card-subword").text("").addClass("hidden");
+            $("#validation-error").text("");
+            $("#translation-input").prop("disabled", true);
+            $("#choice-wrapper").empty();
+
+            try {
+                fullDictionary = await loadWordsFromSheet();
+            } catch (error) {
+                $("#current-word").text("Помилка завантаження");
+                $("#validation-error").text(error.message);
+                return;
+            }
+        }
+
         $("#total-dict-count").text(fullDictionary.length);
 
         if (fullDictionary.length === 0) {
-            $("#current-word").text("Слів не знайдено");
-            $("#validation-error").text("Перевірте посилання на Google Таблицю");
+            $("#current-word").text("Таблиця порожня");
+            $("#validation-error").text("Перевірте, чи заповнені стовпці A і B");
             return;
         }
 
@@ -75,6 +127,9 @@ $(document).ready(async function () {
         cardStates = new Array(currentTestSize).fill(null);
         userAnswers = new Array(currentTestSize).fill("");
         testWords = shuffleArray(fullDictionary).slice(0, currentTestSize);
+        choiceOptions = testWords.map(word => buildChoiceOptions(word));
+        flashcardQueue = [...testWords];
+        flashcardRepeats = new Map();
 
         $("#correct-count").text(correctCount);
         $("#wrong-count").text(wrongCount);
@@ -82,27 +137,146 @@ $(document).ready(async function () {
         showWord();
     }
 
+    function renderChoiceButtons() {
+        const $choiceWrapper = $("#choice-wrapper");
+        $choiceWrapper.empty();
+
+        const currentWord = testWords[currentIndex];
+        const options = choiceOptions[currentIndex];
+        const isAnswered = cardStates[currentIndex] !== null;
+        const selectedAnswer = userAnswers[currentIndex];
+
+        options.forEach(option => {
+            const $button = $("<button>").addClass("choice-btn").text(option);
+
+            if (isAnswered) {
+                $button.prop("disabled", true);
+                if (option.toLowerCase() === currentWord.en.toLowerCase()) {
+                    $button.addClass("choice-correct");
+                } else if (option === selectedAnswer) {
+                    $button.addClass("choice-wrong");
+                }
+            } else {
+                $button.on("click", function () {
+                    handleChoiceSelection(option);
+                });
+            }
+
+            $choiceWrapper.append($button);
+        });
+    }
+
+    function handleChoiceSelection(selectedOption) {
+        if (cardStates[currentIndex] !== null) return;
+
+        clearTimeout(autoNextTimer);
+        userAnswers[currentIndex] = selectedOption;
+
+        const currentWord = testWords[currentIndex];
+        const isCorrect = selectedOption.toLowerCase() === currentWord.en.toLowerCase();
+
+        if (isCorrect) {
+            correctCount++;
+            $("#correct-count").text(correctCount);
+            $("#word-card").addClass("card-correct");
+            cardStates[currentIndex] = true;
+        } else {
+            wrongCount++;
+            $("#wrong-count").text(wrongCount);
+            $("#word-card").addClass("card-wrong");
+            $("#validation-error").text("Правильно: " + currentWord.en);
+            cardStates[currentIndex] = false;
+        }
+
+        renderChoiceButtons();
+
+        autoNextTimer = setTimeout(function () {
+            if (!cardStates.includes(null)) {
+                showResults();
+            } else if (currentIndex < currentTestSize - 1) {
+                currentIndex++;
+                showWord();
+            }
+        }, 900);
+    }
+
     function showWord() {
+        $("#validation-error").text("");
+        $("#word-card").removeClass("card-correct card-wrong card-flipped");
+        $("#card-subword").text("").addClass("hidden");
+
+        if (currentMode === "flashcards") {
+            const currentWord = flashcardQueue[0];
+            isShowingTranslation = false;
+            hasRevealedCard = false;
+
+            $("#current-word").text(currentWord.ua);
+            $("#card-hint").text("Натисніть на картку, щоб побачити переклад");
+            $("#step-counter").text(`Вивчено: ${correctCount}/${currentTestSize} (залишилось: ${flashcardQueue.length})`);
+            $("#flashcard-actions").addClass("hidden");
+            return;
+        }
+
         const currentWord = testWords[currentIndex];
         $("#current-word").text(currentWord.ua);
         $("#step-counter").text((currentIndex + 1) + "/" + currentTestSize);
-        $("#validation-error").text("");
-        $("#word-card").removeClass("card-correct card-wrong");
 
-        if (cardStates[currentIndex] === null) {
-            $("#translation-input").val("").prop("disabled", false).focus();
-        } else {
-            $("#translation-input").val(userAnswers[currentIndex]).prop("disabled", true);
+        if (currentMode === "typing") {
+            $("#card-hint").text("Натисніть на картку або Enter для перевірки");
+            if (cardStates[currentIndex] === null) {
+                $("#translation-input").val("").prop("disabled", false).focus();
+            } else {
+                $("#translation-input").val(userAnswers[currentIndex]).prop("disabled", true);
+                if (cardStates[currentIndex] === true) {
+                    $("#word-card").addClass("card-correct");
+                } else {
+                    $("#word-card").addClass("card-wrong");
+                    $("#validation-error").text("Правильно: " + currentWord.en);
+                }
+            }
+            return;
+        }
+
+        if (currentMode === "choice") {
+            $("#card-hint").text("Оберіть правильний переклад нижче");
             if (cardStates[currentIndex] === true) {
                 $("#word-card").addClass("card-correct");
-            } else {
+            } else if (cardStates[currentIndex] === false) {
                 $("#word-card").addClass("card-wrong");
                 $("#validation-error").text("Правильно: " + currentWord.en);
             }
+            renderChoiceButtons();
+        }
+    }
+
+    function toggleFlashcard() {
+        if (flashcardQueue.length === 0) return;
+
+        const currentWord = flashcardQueue[0];
+        isShowingTranslation = !isShowingTranslation;
+
+        if (isShowingTranslation) {
+            hasRevealedCard = true;
+            $("#word-card").addClass("card-flipped");
+            $("#card-subword").text(currentWord.ua).removeClass("hidden");
+            $("#current-word").text(currentWord.en);
+            $("#card-hint").text("Натисніть ще раз, щоб повернути українське слово");
+            $("#flashcard-actions").removeClass("hidden");
+        } else {
+            $("#word-card").removeClass("card-flipped");
+            $("#card-subword").text("").addClass("hidden");
+            $("#current-word").text(currentWord.ua);
+            $("#card-hint").text("Натисніть на картку, щоб побачити переклад");
         }
     }
 
     $("#word-card").click(function () {
+        if (currentMode === "flashcards") {
+            toggleFlashcard();
+            return;
+        }
+
+        if (currentMode !== "typing") return;
         if (testWords.length === 0 || cardStates[currentIndex] !== null) return;
 
         const answer = $("#translation-input").val().trim().toLowerCase().replace(/\s+/g, " ");
@@ -111,12 +285,13 @@ $(document).ready(async function () {
             return;
         }
 
-        const englishRegex = /^[a-zA-Z\s-]+$/;
+        const englishRegex = /^[a-zA-Z\s'-]+$/;
         if (!englishRegex.test(answer)) {
             $("#validation-error").text("Тільки англійські літери!");
             return;
         }
 
+        clearTimeout(autoNextTimer);
         $("#translation-input").prop("disabled", true);
         $("#validation-error").text("");
         userAnswers[currentIndex] = answer;
@@ -136,7 +311,7 @@ $(document).ready(async function () {
             cardStates[currentIndex] = false;
         }
 
-        setTimeout(function () {
+        autoNextTimer = setTimeout(function () {
             if (!cardStates.includes(null)) {
                 showResults();
             } else if (currentIndex < currentTestSize - 1) {
@@ -146,27 +321,115 @@ $(document).ready(async function () {
         }, 900);
     });
 
+    $("#know-card-btn").click(function () {
+        if (currentMode !== "flashcards" || !hasRevealedCard || flashcardQueue.length === 0) return;
+
+        flashcardQueue.shift();
+        correctCount++;
+        $("#correct-count").text(correctCount);
+
+        if (flashcardQueue.length === 0) {
+            showResults();
+        } else {
+            showWord();
+        }
+    });
+
+    $("#repeat-card-btn").click(function () {
+        if (currentMode !== "flashcards" || !hasRevealedCard || flashcardQueue.length === 0) return;
+
+        const repeatedWord = flashcardQueue.shift();
+        flashcardQueue.push(repeatedWord);
+        wrongCount++;
+        $("#wrong-count").text(wrongCount);
+
+        const existingRepeat = flashcardRepeats.get(repeatedWord.en);
+        if (existingRepeat) {
+            existingRepeat.count++;
+        } else {
+            flashcardRepeats.set(repeatedWord.en, {
+                ua: repeatedWord.ua,
+                en: repeatedWord.en,
+                count: 1
+            });
+        }
+
+        showWord();
+        if (flashcardQueue.length === 1) {
+            $("#validation-error").text("Це останнє слово в черзі — спробуйте згадати його ще раз");
+        }
+    });
+
+    $(".mode-btn").click(function () {
+        const selectedMode = $(this).data("mode");
+        if (selectedMode === currentMode) return;
+
+        currentMode = selectedMode;
+        $(".mode-btn").removeClass("active");
+        $(this).addClass("active");
+        startGame(false);
+    });
+
     $("#translation-input").on("keydown", function (e) {
-        if (e.key === "Enter") {
+        if (e.key === "Enter" && currentMode === "typing") {
             $("#word-card").click();
         }
     });
 
     $("#next-btn").click(function () {
-        if (currentIndex < currentTestSize - 1) {
+        if (currentMode !== "flashcards" && currentIndex < currentTestSize - 1) {
+            clearTimeout(autoNextTimer);
             currentIndex++;
             showWord();
         }
     });
 
     $("#prev-btn").click(function () {
-        if (currentIndex > 0) {
+        if (currentMode !== "flashcards" && currentIndex > 0) {
+            clearTimeout(autoNextTimer);
             currentIndex--;
             showWord();
         }
     });
 
     function showResults() {
+        const $mistakesList = $("#mistakes-list");
+        const $mistakesWrapper = $("#mistakes-wrapper");
+        $mistakesList.empty();
+        $(".no-mistakes").remove();
+
+        if (currentMode === "flashcards") {
+            $("#modal-score").text(`Вивчено всі ${currentTestSize} слів (повторень: ${wrongCount})`);
+
+            if (wrongCount === 0) {
+                $("#modal-level").text("Ідеально! Усі слова з першого разу").css("color", "#10b981");
+            } else if (wrongCount <= 5) {
+                $("#modal-level").text("Чудовий результат!").css("color", "#3b82f6");
+            } else {
+                $("#modal-level").text("Сесію завершено! Варто закріпити слова").css("color", "#f59e0b");
+            }
+
+            if (flashcardRepeats.size > 0) {
+                $("#mistakes-title").text("Слова, які поверталися на повтор:");
+                flashcardRepeats.forEach(item => {
+                    $mistakesList.append(`
+                        <div class="mistake-item">
+                            <span class="mistake-ua">${item.ua}</span>
+                            <span class="mistake-repeat">Повторень: ${item.count}</span>
+                            <span class="mistake-correct">&rarr; ${item.en}</span>
+                        </div>
+                    `);
+                });
+                $mistakesWrapper.show();
+            } else {
+                $mistakesWrapper.hide();
+                $("<div class='no-mistakes'>Жодного повторення! Відмінна пам'ять!</div>").insertBefore("#restart-btn");
+            }
+
+            $("#result-modal").css("display", "flex").hide().fadeIn(300);
+            return;
+        }
+
         const percentage = Math.round((correctCount / currentTestSize) * 100);
         $("#modal-score").text(`Вірно: ${correctCount} з ${currentTestSize} (${percentage}%)`);
 
@@ -180,10 +443,7 @@ $(document).ready(async function () {
             $("#modal-level").text("Рівень: Beginner (Варто повторити слова)").css("color", "#ef4444");
         }
 
-        const $mistakesList = $("#mistakes-list");
-        const $mistakesWrapper = $("#mistakes-wrapper");
-        $mistakesList.empty();
-
+        $("#mistakes-title").text("Робота над помилками:");
         let hasMistakes = false;
         for (let i = 0; i < currentTestSize; i++) {
             if (cardStates[i] === false) {
@@ -200,12 +460,9 @@ $(document).ready(async function () {
 
         if (hasMistakes) {
             $mistakesWrapper.show();
-            $(".no-mistakes").remove();
         } else {
             $mistakesWrapper.hide();
-            if ($(".no-mistakes").length === 0) {
-                $("<div class='no-mistakes'>Жодної помилки! Ідеальний результат!</div>").insertBefore("#restart-btn");
-            }
+            $("<div class='no-mistakes'>Жодної помилки! Ідеальний результат!</div>").insertBefore("#restart-btn");
         }
 
         $("#result-modal").css("display", "flex").hide().fadeIn(300);
@@ -244,6 +501,9 @@ $(document).ready(async function () {
         renderDictionary($(this).val());
     });
 
-    $("#restart-btn").click(startGame);
-    await startGame();
+    $("#restart-btn").click(function () {
+        startGame(true);
+    });
+
+    await startGame(true);
 });

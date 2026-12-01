@@ -17,10 +17,7 @@ $(document).ready(async function () {
         }
 
         try {
-            const requestUrl = new URL(SHEET_URL);
-            requestUrl.searchParams.set("t", Date.now());
-
-            const response = await fetch(requestUrl);
+            const response = await fetch(SHEET_URL, { cache: "no-store" });
             if (!response.ok) {
                 throw new Error("Failed to fetch sheet");
             }
@@ -249,7 +246,4 @@ $(document).ready(async function () {
 
     $("#restart-btn").click(startGame);
     await startGame();
-});
-    $("#restart-btn").click(startGame);
-    startGame();
 });

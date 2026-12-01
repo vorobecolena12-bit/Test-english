@@ -12,7 +12,7 @@ $(document).ready(async function () {
     let userAnswers = [];
 
     async function loadWordsFromSheet() {
-        if (!SHEET_URL || SHEET_URL === "https://docs.google.com/spreadsheets/d/e/2PACX-1vR1sejaorscaaf2PnpWtqyxICuFmvOnxd7Kf1nS2NE5ATPIdKwVXIs4qdw3BOoFwv2_dXzP-06qtUoJ/pub?gid=0&single=true&output=tsv") {
+        if (!SHEET_URL) {
             return [];
         }
 
@@ -250,7 +250,6 @@ $(document).ready(async function () {
     $("#restart-btn").click(startGame);
     await startGame();
 });
-
     $("#restart-btn").click(startGame);
     startGame();
 });

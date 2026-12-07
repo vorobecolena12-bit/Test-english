@@ -197,33 +197,89 @@ const THEORY_DATA = {
                 example: "If she were more careful, she wouldn't have lost the keys.",
                 markers: "постійний факт -> минулий результат"
             }
+        ],
+        extraTables: [
+            {
+                title: "Інверсія (без if) та альтернативні сполучники",
+                headers: ["Конструкція", "Формула", "Коли використовується", "Приклад"],
+                rows: [
+                    {
+                        name: "First (Інверсія)",
+                        formula: "Should + S + V1,\nwill / can / Imperative",
+                        usage: "Формальна заміна if у реальній умові майбутнього.",
+                        example: "Should you need help, let me know.",
+                        markers: "офіційний стиль, листування"
+                    },
+                    {
+                        name: "Second (Інверсія)",
+                        formula: "Were + S + (to V1 / іменник),\nwould / could + V1",
+                        usage: "Формальна заміна if в уявній ситуації теперішнього.",
+                        example: "Were I you, I would accept the offer.",
+                        markers: "Were he to call..."
+                    },
+                    {
+                        name: "Third (Інверсія)",
+                        formula: "Had + S + (not) + V3,\nwould / could have + V3",
+                        usage: "Формальна заміна if у нереальному минулому.",
+                        example: "Had they left earlier, they wouldn't have missed it.",
+                        markers: "not не скорочується: Had I not..."
+                    },
+                    {
+                        name: "unless",
+                        formula: "unless + стверджувальне дієслово",
+                        usage: "Значення «якщо не» (if ... not). Після unless заперечення не ставлять.",
+                        example: "You won't pass unless you practice.",
+                        markers: "unless = if not"
+                    },
+                    {
+                        name: "provided (that) / as long as",
+                        formula: "provided (that) / as long as + умова",
+                        usage: "Значення «за умови, що / лише якщо» (посилена умова).",
+                        example: "I will join you as long as we leave before six.",
+                        markers: "providing (that), on condition that"
+                    },
+                    {
+                        name: "in case",
+                        formula: "дія + in case + Present / Past",
+                        usage: "Значення «про всяк випадок / на випадок, якщо».",
+                        example: "Take an umbrella in case it rains.",
+                        markers: "дія заздалегідь для підстраховки"
+                    },
+                    {
+                        name: "supposing (that) / what if",
+                        formula: "Supposing / What if + умова",
+                        usage: "Значення «припустимо, що / а що як».",
+                        example: "Supposing you lost your keys, what would you do?",
+                        markers: "обговорення гіпотетичного сценарію"
+                    },
+                    {
+                        name: "but for / without",
+                        formula: "But for / Without + іменник,\nwould + V1 / would have + V3",
+                        usage: "Скорочена заміна 2nd або 3rd Conditional («якби не...»).",
+                        example: "But for your help, I would have failed the exam.",
+                        markers: "після конструкції йде іменник або герундій"
+                    }
+                ]
+            }
         ]
     }
 };
 
 $(document).ready(function () {
-    function renderTheoryTab(tabKey) {
-        const data = THEORY_DATA[tabKey];
-        if (!data) return;
-
-        const $container = $("#theory-content");
-        $container.empty();
-
-        $container.append($("<div>").addClass("theory-summary").text(data.summary));
-
+    function buildTableElement(headers, rows) {
         const $wrapper = $("<div>").addClass("table-wrapper");
         const $table = $("<table>").addClass("theory-table");
         const $thead = $("<thead>");
         const $headRow = $("<tr>");
 
-        data.headers.forEach(headerText => {
+        headers.forEach(headerText => {
             $headRow.append($("<th>").text(headerText));
         });
         $thead.append($headRow);
         $table.append($thead);
 
         const $tbody = $("<tbody>");
-        data.rows.forEach(row => {
+        rows.forEach(row => {
             const $tr = $("<tr>");
             $tr.append($("<td>").addClass("theory-name").text(row.name));
             $tr.append($("<td>").addClass("theory-formula").text(row.formula));
@@ -240,7 +296,25 @@ $(document).ready(function () {
 
         $table.append($tbody);
         $wrapper.append($table);
-        $container.append($wrapper);
+        return $wrapper;
+    }
+
+    function renderTheoryTab(tabKey) {
+        const data = THEORY_DATA[tabKey];
+        if (!data) return;
+
+        const $container = $("#theory-content");
+        $container.empty();
+
+        $container.append($("<div>").addClass("theory-summary").text(data.summary));
+        $container.append(buildTableElement(data.headers, data.rows));
+
+        if (Array.isArray(data.extraTables)) {
+            data.extraTables.forEach(extraSection => {
+                $container.append($("<h3>").addClass("theory-subheading").text(extraSection.title));
+                $container.append(buildTableElement(extraSection.headers, extraSection.rows));
+            });
+        }
     }
 
     $(".theory-tab-btn").click(function () {
@@ -252,4 +326,3 @@ $(document).ready(function () {
 
     renderTheoryTab("tenses");
 });
-

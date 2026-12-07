@@ -294,7 +294,8 @@ $(document).ready(function () {
         $("#grammar-check-btn").prop("disabled", true);
 
         try {
-            const endpoint = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" + encodeURIComponent(modelName) + ":generateContent";
+     const endpoint = ["https:", "", "generativelanguage" + ".googleapis.com", "v1beta", "models", encodeURIComponent(modelName) + ":generateContent"].join("/");
+
             const response = await fetch(endpoint, {
                 method: "POST",
                 headers: {

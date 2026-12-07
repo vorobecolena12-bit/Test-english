@@ -3,56 +3,138 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Language Learning — English Vocabulary</title>
+    <title>English Trainer — Vocabulary &amp; Grammar</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="script.js" defer></script>
+    <script src="theory.js" defer></script>
+    <script src="grammar.js" defer></script>
 </head>
 <body>
-    <div class="app-container">
+    <div id="app-container" class="app-container">
         <div class="top-bar">
-            <h1 class="app-title">English Vocabulary Test</h1>
-            <button id="open-dict-btn" class="dict-btn">📖 Словник (<span id="total-dict-count">0</span>)</button>
-        </div>
-
-        <div class="mode-switcher">
-            <button class="mode-btn active" data-mode="typing">✍️ Введення</button>
-            <button class="mode-btn" data-mode="choice">🎯 4 варіанти</button>
-            <button class="mode-btn" data-mode="flashcards">🃏 Картки</button>
-        </div>
-
-        <div id="word-card" class="card">
-            <span id="card-subword" class="card-subword hidden"></span>
-            <span id="current-word">Слово</span>
-            <small id="card-hint" class="card-hint">Натисніть на картку або Enter для перевірки</small>
-        </div>
-
-        <div id="step-navigation" class="step-navigation">
-            <button id="prev-btn" class="nav-btn">&larr;</button>
-            <span id="step-counter" class="step-counter">1/15</span>
-            <button id="next-btn" class="nav-btn">&rarr;</button>
-        </div>
-
-        <div id="typing-wrapper" class="input-wrapper">
-            <input type="text" id="translation-input" placeholder="Введіть переклад англійською..." autocomplete="off">
-        </div>
-
-        <div id="choice-wrapper" class="choice-grid hidden"></div>
-
-        <div id="flashcard-actions" class="flashcard-actions hidden">
-            <button id="repeat-card-btn" class="flash-btn repeat-btn">🔄 Повторити</button>
-            <button id="know-card-btn" class="flash-btn know-btn">✅ Знаю</button>
-        </div>
-
-        <div id="validation-error" class="error-message"></div>
-
-        <div class="stats-section">
-            <h3 class="stats-title">Статистика</h3>
-            <div class="stats-counters">
-                <div class="stat-item correct"><span id="correct-label">Вірно</span><strong id="correct-count">0</strong></div>
-                <div class="stat-item wrong"><span id="wrong-label">Невірно</span><strong id="wrong-count">0</strong></div>
+            <h1 class="app-title">English Trainer</h1>
+            <div class="top-actions">
+                <button id="open-dict-btn" class="dict-btn">Словник (<span id="total-dict-count">0</span>)</button>
+                <button id="open-settings-btn" class="dict-btn settings-btn">API</button>
             </div>
         </div>
+
+        <nav class="main-nav">
+            <button class="main-nav-btn active" data-section="vocab">Словник</button>
+            <button class="main-nav-btn" data-section="tenses">12 Часів</button>
+            <button class="main-nav-btn" data-section="passive">Пасив</button>
+            <button class="main-nav-btn" data-section="conditionals">Conditionals</button>
+            <button class="main-nav-btn" data-section="theory">Теорія</button>
+        </nav>
+
+        <section id="section-vocab" class="app-section">
+            <div class="mode-switcher">
+                <button class="mode-btn active" data-mode="typing">Введення</button>
+                <button class="mode-btn" data-mode="choice">4 варіанти</button>
+                <button class="mode-btn" data-mode="flashcards">Картки</button>
+            </div>
+
+            <div id="word-card" class="card">
+                <span id="card-subword" class="card-subword hidden"></span>
+                <span id="current-word">Слово</span>
+                <small id="card-hint" class="card-hint">Натисніть на картку або Enter для перевірки</small>
+            </div>
+
+            <div id="step-navigation" class="step-navigation">
+                <button id="prev-btn" class="nav-btn">&larr;</button>
+                <span id="step-counter" class="step-counter">1/15</span>
+                <button id="next-btn" class="nav-btn">&rarr;</button>
+            </div>
+
+            <div id="typing-wrapper" class="input-wrapper">
+                <input type="text" id="translation-input" placeholder="Введіть переклад англійською..." autocomplete="off">
+            </div>
+
+            <div id="choice-wrapper" class="choice-grid hidden"></div>
+
+            <div id="flashcard-actions" class="flashcard-actions hidden">
+                <button id="repeat-card-btn" class="flash-btn repeat-btn">Повторити</button>
+                <button id="know-card-btn" class="flash-btn know-btn">Знаю</button>
+            </div>
+
+            <div id="validation-error" class="error-message"></div>
+
+            <div class="stats-section">
+                <h3 class="stats-title">Статистика</h3>
+                <div class="stats-counters">
+                    <div class="stat-item correct"><span id="correct-label">Вірно</span><strong id="correct-count">0</strong></div>
+                    <div class="stat-item wrong"><span id="wrong-label">Невірно</span><strong id="wrong-count">0</strong></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-grammar" class="app-section hidden">
+            <div class="grammar-controls">
+                <div class="grammar-header-row">
+                    <h2 id="grammar-section-title" class="section-subtitle">12 Часів (Active)</h2>
+                    <button id="generate-grammar-btn" class="primary-small-btn">Нові речення</button>
+                </div>
+
+                <select id="grammar-topic-select" class="topic-select"></select>
+
+                <div class="mode-switcher">
+                    <button class="grammar-mode-btn active" data-grammar-mode="choice">4 варіанти</button>
+                    <button class="grammar-mode-btn" data-grammar-mode="typing">Введення</button>
+                </div>
+            </div>
+
+            <div id="grammar-api-notice" class="api-notice hidden">
+                <p>Для генерації унікальних речень вкажіть свій безкоштовний ключ Gemini API. Він зберігається лише у вашому браузері.</p>
+                <button id="open-settings-inline-btn" class="restart-btn">Налаштувати Gemini API</button>
+            </div>
+
+            <div id="grammar-workspace" class="grammar-workspace">
+                <div id="grammar-card" class="card grammar-card">
+                    <span id="grammar-tag" class="grammar-tag hidden"></span>
+                    <span id="grammar-sentence" class="grammar-sentence">Натисніть «Нові речення» для старту</span>
+                    <small id="grammar-hint" class="card-hint">Оберіть правильну форму дієслова</small>
+                </div>
+
+                <div class="step-navigation">
+                    <button id="grammar-prev-btn" class="nav-btn">&larr;</button>
+                    <span id="grammar-step-counter" class="step-counter">0/0</span>
+                    <button id="grammar-next-btn" class="nav-btn">&rarr;</button>
+                </div>
+
+                <div id="grammar-choice-wrapper" class="choice-grid"></div>
+
+                <div id="grammar-typing-wrapper" class="input-wrapper grammar-typing-row hidden">
+                    <input type="text" id="grammar-input" placeholder="Впишіть пропущену форму..." autocomplete="off">
+                    <button id="grammar-check-btn" class="check-btn">Перевірити</button>
+                </div>
+
+                <div id="grammar-error" class="error-message"></div>
+
+                <div id="grammar-feedback" class="grammar-feedback hidden">
+                    <div id="grammar-feedback-status" class="feedback-status"></div>
+                    <p id="grammar-feedback-translation" class="feedback-translation"></p>
+                    <p id="grammar-feedback-explanation" class="feedback-explanation"></p>
+                </div>
+
+                <div class="stats-section">
+                    <h3 class="stats-title">Статистика раунду</h3>
+                    <div class="stats-counters">
+                        <div class="stat-item correct"><span>Вірно</span><strong id="grammar-correct-count">0</strong></div>
+                        <div class="stat-item wrong"><span>Невірно</span><strong id="grammar-wrong-count">0</strong></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-theory" class="app-section hidden">
+            <div class="mode-switcher theory-switcher">
+                <button class="theory-tab-btn active" data-theory="tenses">12 Часів</button>
+                <button class="theory-tab-btn" data-theory="passive">Пасивний стан</button>
+                <button class="theory-tab-btn" data-theory="conditionals">Conditionals</button>
+            </div>
+            <div id="theory-content" class="theory-content"></div>
+        </section>
     </div>
 
     <div id="result-modal" class="modal-overlay">
@@ -68,6 +150,20 @@
         </div>
     </div>
 
+    <div id="grammar-result-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Результат граматики</h2>
+            <p id="grammar-modal-score" class="modal-score"></p>
+            <p id="grammar-modal-level" class="modal-level"></p>
+            <div id="grammar-mistakes-wrapper" class="mistakes-wrapper">
+                <h4 class="mistakes-title">Розбір помилок:</h4>
+                <div id="grammar-mistakes-list" class="mistakes-list"></div>
+            </div>
+            <button id="grammar-restart-btn" class="restart-btn">Згенерувати нові речення</button>
+            <button id="grammar-close-result-btn" class="secondary-btn">Закрити</button>
+        </div>
+    </div>
+
     <div id="dictionary-modal" class="modal-overlay">
         <div class="modal-content dict-modal-content">
             <div class="dict-modal-header">
@@ -78,5 +174,34 @@
             <div id="dictionary-list" class="dictionary-list"></div>
         </div>
     </div>
+
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal-content settings-modal-content">
+            <div class="dict-modal-header">
+                <h2>Налаштування Gemini API</h2>
+                <button id="close-settings-btn" class="close-modal-btn">&times;</button>
+            </div>
+            <div class="settings-form">
+                <label class="settings-label" for="api-key-input">Gemini API Key (зберігається локально)</label>
+                <input type="password" id="api-key-input" class="dict-search-input" placeholder="AIzaSy...">
+
+                <label class="settings-label" for="model-select">Модель Gemini</label>
+                <select id="model-select" class="topic-select">
+                    <option value="gemini-2.5-flash">gemini-2.5-flash (рекомендовано)</option>
+                    <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (швидка)</option>
+                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                </select>
+
+                <div class="history-info-row">
+                    <span>Пройдено унікальних речень: <strong id="seen-sentences-count">0</strong></span>
+                    <button id="clear-history-btn" class="danger-link-btn">Очистити історію</button>
+                </div>
+
+                <div id="settings-status" class="settings-status"></div>
+                <button id="save-settings-btn" class="restart-btn">Зберегти налаштування</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
+

@@ -1,7 +1,7 @@
 const STORAGE_API_KEY = "englishTrainerGeminiKey";
 const STORAGE_MODEL_KEY = "englishTrainerGeminiModel";
 const STORAGE_SEEN_KEY = "englishTrainerSeenSentences";
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const GRAMMAR_BATCH_SIZE = 10;
 const MAX_SEEN_HISTORY = 250;
 
@@ -108,9 +108,14 @@ $(document).ready(function () {
         return (localStorage.getItem(STORAGE_API_KEY) || "").trim();
     }
 
-    function getSelectedModel() {
-        return localStorage.getItem(STORAGE_MODEL_KEY) || DEFAULT_MODEL;
+        function getSelectedModel() {
+        const saved = localStorage.getItem(STORAGE_MODEL_KEY);
+        if (!saved || saved === "gemini-3.8-flash" || saved === "gemini-4-hydrogen") {
+            return DEFAULT_MODEL;
+        }
+        return saved;
     }
+
 
     function getSeenSentences() {
         try {

@@ -147,5 +147,14 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:
 .link-action-btn { background: none; border: none; color: #2563eb; font-weight: 700; cursor: pointer; font-size: 0.86rem; }
 .link-action-btn:hover:not(:disabled) { text-decoration: underline; }
 .link-action-btn:disabled { color: #94a3b8; cursor: default; }
+.dict-row { align-items: center; }
+.dict-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.speak-btn, .speak-card-btn { display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 50%; cursor: pointer; background: #eff6ff; color: #2563eb; transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease; flex-shrink: 0; }
+.speak-btn { width: 32px; height: 32px; }
+.speak-card-btn { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; }
+.speak-btn svg { width: 17px; height: 17px; fill: currentColor; }
+.speak-card-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.speak-btn:hover, .speak-card-btn:hover { background: #3b82f6; color: #ffffff; transform: scale(1.06); }
+.speak-btn.speaking, .speak-card-btn.speaking { background: #10b981; color: #ffffff; }
 
 }

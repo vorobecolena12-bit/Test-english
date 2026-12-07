@@ -143,4 +143,9 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:
     .choice-grid { grid-template-columns: 1fr; }
     .grammar-typing-row { flex-direction: column; }
     .check-btn { padding: 13px; }
+    .settings-label-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.link-action-btn { background: none; border: none; color: #2563eb; font-weight: 700; cursor: pointer; font-size: 0.86rem; }
+.link-action-btn:hover:not(:disabled) { text-decoration: underline; }
+.link-action-btn:disabled { color: #94a3b8; cursor: default; }
+
 }

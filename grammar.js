@@ -1,9 +1,26 @@
+const API_HOST = "generativelanguage" + ".googleapis.com";
 const STORAGE_API_KEY = "englishTrainerGeminiKey";
 const STORAGE_MODEL_KEY = "englishTrainerGeminiModel";
+const STORAGE_MODELS_CACHE_KEY = "englishTrainerGeminiModelsCache";
 const STORAGE_SEEN_KEY = "englishTrainerSeenSentences";
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const GRAMMAR_BATCH_SIZE = 10;
 const MAX_SEEN_HISTORY = 250;
+
+const DEPRECATED_MODELS = new Set([
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-1.5-flash",
+    "gemini-1.5-pro"
+]);
+
+const FALLBACK_MODELS = [
+    { id: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (рекомендовано)" },
+    { id: "gemini-3.8-flash", label: "gemini-3.8-flash" },
+    { id: "gemini-4-hydrogen", label: "gemini-4-hydrogen" }
+];
 
 const CONTEXT_THEMES = [
     "software engineering", "healthcare", "environmental protection", "aviation",
@@ -108,14 +125,148 @@ $(document).ready(function () {
         return (localStorage.getItem(STORAGE_API_KEY) || "").trim();
     }
 
-        function getSelectedModel() {
+    function getSelectedModel() {
         const saved = localStorage.getItem(STORAGE_MODEL_KEY);
-        if (!saved || saved === "gemini-3.8-flash" || saved === "gemini-4-hydrogen") {
+        if (!saved || DEPRECATED_MODELS.has(saved.toLowerCase())) {
+            localStorage.setItem(STORAGE_MODEL_KEY, DEFAULT_MODEL);
             return DEFAULT_MODEL;
         }
         return saved;
     }
 
+    function getCachedModels() {
+        try {
+            const raw = localStorage.getItem(STORAGE_MODELS_CACHE_KEY);
+            const parsed = raw ? JSON.parse(raw) : null;
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                return parsed;
+            }
+        } catch (error) {
+            return FALLBACK_MODELS;
+        }
+        return FALLBACK_MODELS;
+    }
+
+    function isSupportedTextModel(model) {
+        if (!model || !model.name || !Array.isArray(model.supportedGenerationMethods)) {
+            return false;
+        }
+        if (!model.supportedGenerationMethods.includes("generateContent")) {
+            return false;
+        }
+
+        const modelId = model.name.replace(/^models\//, "");
+        const lowerId = modelId.toLowerCase();
+
+        if (!lowerId.startsWith("gemini-")) {
+            return false;
+        }
+        if (DEPRECATED_MODELS.has(lowerId)) {
+            return false;
+        }
+        if (/gemini-(1\.|2\.0|2\.5)/.test(lowerId)) {
+            return false;
+        }
+        if (/(embedding|imagen|veo|tts|audio|image|vision|robotics|computer-use|deep-research|live|aqa|carbon|ultra)/.test(lowerId)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    function getModelPriority(modelId) {
+        const lowerId = modelId.toLowerCase();
+        if (lowerId === DEFAULT_MODEL) return 0;
+        if (lowerId.includes("hydrogen")) return 1;
+        if (lowerId.includes("flash-lite")) return 2;
+        if (lowerId.includes("flash")) return 3;
+        return 4;
+    }
+
+    function populateModelSelect(modelList, preferredId) {
+        const $select = $("#model-select");
+        const targetId = preferredId || getSelectedModel();
+        $select.empty();
+
+        modelList.forEach(item => {
+            $select.append($("<option>").val(item.id).text(item.label));
+        });
+
+        const hasTarget = modelList.some(item => item.id === targetId);
+        if (hasTarget) {
+            $select.val(targetId);
+        } else if (modelList.length > 0) {
+            $select.val(modelList[0].id);
+        }
+    }
+
+    async function loadAvailableModels(isSilent) {
+        const enteredKey = ($("#api-key-input").val() || "").trim() || getApiKey();
+        if (!enteredKey) {
+            if (!isSilent) {
+                $("#settings-status").text("Спочатку введіть API-ключ");
+            }
+            return;
+        }
+
+        const $refreshBtn = $("#refresh-models-btn");
+        $refreshBtn.prop("disabled", true).text("Оновлення...");
+
+        try {
+            const modelsEndpoint = ["https:", "", API_HOST, "v1beta", "models"].join("/") + "?pageSize=100";
+            const response = await fetch(modelsEndpoint, {
+                method: "GET",
+                headers: {
+                    "x-goog-api-key": enteredKey
+                }
+            });
+
+            const rawText = await response.text();
+            const payload = JSON.parse(rawText);
+
+            if (!response.ok) {
+                const message = payload && payload.error && payload.error.message
+                    ? payload.error.message
+                    : "Помилка завантаження моделей (" + response.status + ")";
+                throw new Error(message);
+            }
+
+            const rawModels = Array.isArray(payload.models) ? payload.models : [];
+            const filtered = rawModels
+                .filter(isSupportedTextModel)
+                .map(model => {
+                    const id = model.name.replace(/^models\//, "");
+                    const displayLabel = id === DEFAULT_MODEL ? id + " (рекомендовано)" : id;
+                    return { id: id, label: displayLabel };
+                })
+                .sort((a, b) => {
+                    const diff = getModelPriority(a.id) - getModelPriority(b.id);
+                    return diff !== 0 ? diff : a.id.localeCompare(b.id);
+                });
+
+            if (filtered.length === 0) {
+                populateModelSelect(FALLBACK_MODELS, getSelectedModel());
+                if (!isSilent) {
+                    $("#settings-status").text("Актуальні моделі не знайдені, показано базовий список");
+                }
+                return;
+            }
+
+            localStorage.setItem(STORAGE_MODELS_CACHE_KEY, JSON.stringify(filtered));
+            const currentSelection = $("#model-select").val() || getSelectedModel();
+            populateModelSelect(filtered, currentSelection);
+
+            if (!isSilent) {
+                $("#settings-status").text("Знайдено доступних моделей: " + filtered.length);
+            }
+        } catch (error) {
+            if (!isSilent) {
+                $("#settings-status").text("Не вдалося оновити список: " + error.message);
+            }
+        } finally {
+            $refreshBtn.prop("disabled", false).text("Оновити з API");
+        }
+    }
 
     function getSeenSentences() {
         try {
@@ -299,8 +450,7 @@ $(document).ready(function () {
         $("#grammar-check-btn").prop("disabled", true);
 
         try {
-     const endpoint = ["https:", "", "generativelanguage" + ".googleapis.com", "v1beta", "models", encodeURIComponent(modelName) + ":generateContent"].join("/");
-
+            const endpoint = ["https:", "", API_HOST, "v1beta", "models", encodeURIComponent(modelName) + ":generateContent"].join("/");
             const response = await fetch(endpoint, {
                 method: "POST",
                 headers: {
@@ -597,10 +747,14 @@ $(document).ready(function () {
 
     function openSettingsModal() {
         $("#api-key-input").val(getApiKey());
-        $("#model-select").val(getSelectedModel());
+        populateModelSelect(getCachedModels(), getSelectedModel());
         $("#seen-sentences-count").text(getSeenSentences().length);
         $("#settings-status").text("");
         $("#settings-modal").css("display", "flex").hide().fadeIn(200);
+
+        if (getApiKey()) {
+            loadAvailableModels(true);
+        }
     }
 
     $(document).on("mainSectionChanged", function (event, sectionName) {
@@ -683,13 +837,17 @@ $(document).ready(function () {
 
     $("#open-settings-btn, #open-settings-inline-btn").click(openSettingsModal);
 
+    $("#refresh-models-btn").click(function () {
+        loadAvailableModels(false);
+    });
+
     $("#close-settings-btn").click(function () {
         $("#settings-modal").fadeOut(200);
     });
 
     $("#save-settings-btn").click(function () {
         const enteredKey = $("#api-key-input").val().trim();
-        const selectedModel = $("#model-select").val();
+        const selectedModel = $("#model-select").val() || DEFAULT_MODEL;
 
         if (enteredKey) {
             localStorage.setItem(STORAGE_API_KEY, enteredKey);
@@ -715,6 +873,7 @@ $(document).ready(function () {
         $("#settings-status").text("Історію пройдених речень очищено");
     });
 
+    populateModelSelect(getCachedModels(), getSelectedModel());
     populateTopics(activeGrammarSection);
     updateApiVisibility();
 });

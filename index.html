@@ -51,10 +51,16 @@
             </div>
 
             <div id="word-card" class="card">
-                <span id="card-subword" class="card-subword hidden"></span>
-                <span id="current-word">Слово</span>
-                <small id="card-hint" class="card-hint">Натисніть на картку або Enter для перевірки</small>
-            </div>
+    <button type="button" id="speak-word-btn" class="speak-card-btn hidden" aria-label="Прослухати вимову" title="Прослухати вимову">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 0 1 0 7.08l-1.42-1.42a3 3 0 0 0 0-4.24l1.42-1.42zm2.83-2.83a9 9 0 0 1 0 12.74l-1.41-1.41a7 7 0 0 0 0-9.92l1.41-1.41z"/>
+        </svg>
+    </button>
+    <span id="card-subword" class="card-subword hidden"></span>
+    <span id="current-word">Слово</span>
+    <small id="card-hint" class="card-hint">Натисніть на картку або Enter для перевірки</small>
+</div>
+
 
             <div id="step-navigation" class="step-navigation">
                 <button id="prev-btn" class="nav-btn">&larr;</button>

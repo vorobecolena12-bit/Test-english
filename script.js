@@ -19,6 +19,28 @@ $(document).ready(async function () {
     let hasRevealedCard = false;
     let autoNextTimer = null;
 
+    function switchMainSection(sectionName) {
+        $(".main-nav-btn").removeClass("active");
+        $(`.main-nav-btn[data-section="${sectionName}"]`).addClass("active");
+
+        $("#section-vocab, #section-grammar, #section-theory").addClass("hidden");
+        $("#app-container").toggleClass("wide-container", sectionName === "theory");
+
+        if (sectionName === "vocab") {
+            $("#section-vocab").removeClass("hidden");
+        } else if (sectionName === "theory") {
+            $("#section-theory").removeClass("hidden");
+        } else {
+            $("#section-grammar").removeClass("hidden");
+        }
+
+        $(document).trigger("mainSectionChanged", [sectionName]);
+    }
+
+    $(".main-nav-btn").click(function () {
+        switchMainSection($(this).data("section"));
+    });
+
     async function loadWordsFromSheet() {
         if (!SHEET_URL) {
             throw new Error("Не вказано посилання на таблицю");
@@ -412,13 +434,11 @@ $(document).ready(async function () {
             if (flashcardRepeats.size > 0) {
                 $("#mistakes-title").text("Слова, які поверталися на повтор:");
                 flashcardRepeats.forEach(item => {
-                    $mistakesList.append(`
-                        <div class="mistake-item">
-                            <span class="mistake-ua">${item.ua}</span>
-                            <span class="mistake-repeat">Повторень: ${item.count}</span>
-                            <span class="mistake-correct">&rarr; ${item.en}</span>
-                        </div>
-                    `);
+                    const $row = $("<div>").addClass("mistake-item");
+                    $row.append($("<span>").addClass("mistake-ua").text(item.ua));
+                    $row.append($("<span>").addClass("mistake-repeat").text(`Повторень: ${item.count}`));
+                    $row.append($("<span>").addClass("mistake-correct").text("-> " + item.en));
+                    $mistakesList.append($row);
                 });
                 $mistakesWrapper.show();
             } else {
@@ -448,13 +468,11 @@ $(document).ready(async function () {
         for (let i = 0; i < currentTestSize; i++) {
             if (cardStates[i] === false) {
                 hasMistakes = true;
-                $mistakesList.append(`
-                    <div class="mistake-item">
-                        <span class="mistake-ua">${testWords[i].ua}</span>
-                        <span class="mistake-user">${userAnswers[i]}</span>
-                        <span class="mistake-correct">&rarr; ${testWords[i].en}</span>
-                    </div>
-                `);
+                const $row = $("<div>").addClass("mistake-item");
+                $row.append($("<span>").addClass("mistake-ua").text(testWords[i].ua));
+                $row.append($("<span>").addClass("mistake-user").text(userAnswers[i]));
+                $row.append($("<span>").addClass("mistake-correct").text("-> " + testWords[i].en));
+                $mistakesList.append($row);
             }
         }
 
@@ -477,12 +495,10 @@ $(document).ready(async function () {
 
         sortedDict.forEach(item => {
             if (item.en.toLowerCase().includes(query) || item.ua.toLowerCase().includes(query)) {
-                $list.append(`
-                    <div class="dict-row">
-                        <span class="dict-en">${item.en}</span>
-                        <span class="dict-ua">${item.ua}</span>
-                    </div>
-                `);
+                const $row = $("<div>").addClass("dict-row");
+                $row.append($("<span>").addClass("dict-en").text(item.en));
+                $row.append($("<span>").addClass("dict-ua").text(item.ua));
+                $list.append($row);
             }
         });
     }

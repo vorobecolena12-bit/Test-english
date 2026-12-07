@@ -196,7 +196,7 @@ $(document).ready(function () {
             if (topicValue === "futureGroup") {
                 return "Mix the 4 Future Active tenses: Future Simple, Future Continuous, Future Perfect, Future Perfect Continuous.";
             }
-            return `Focus strictly on ${topicValue} in Active Voice. Include affirmative, negative, and question sentences.`;
+            return "Focus strictly on " + topicValue + " in Active Voice. Include affirmative, negative, and question sentences.";
         }
 
         if (sectionKey === "passive") {
@@ -209,13 +209,13 @@ $(document).ready(function () {
             if (topicValue === "activeToPassive") {
                 return "Create Active-to-Passive transformation tasks. Format each sentence as: 'Active: [active sentence] -> Passive: [passive sentence with ___ where the passive verb phrase belongs]'.";
             }
-            return `Focus strictly on ${topicValue}.`;
+            return "Focus strictly on " + topicValue + ".";
         }
 
         if (topicValue === "allConditionals") {
             return "Cover a balanced mix of Zero, First, Second, Third, and Mixed Conditionals.";
         }
-        return `Focus strictly on ${topicValue}.`;
+        return "Focus strictly on " + topicValue + ".";
     }
 
     function buildPrompt(sectionKey, topicValue, seenList) {
@@ -223,13 +223,13 @@ $(document).ready(function () {
         const themes = pickRandomThemes(6);
         const avoidList = seenList.slice(-40);
         const avoidText = avoidList.length > 0
-            ? `Do NOT repeat or paraphrase any of these previously used sentences:\n- ${avoidList.join("\n- ")}`
+            ? "Do NOT repeat or paraphrase any of these previously used sentences:\n- " + avoidList.join("\n- ")
             : "Make every sentence completely original and varied.";
 
         return [
             "You are an expert English grammar teacher for Ukrainian-speaking students.",
-            `Generate exactly 12 unique fill-in-the-blank grammar exercises. ${topicInstruction}`,
-            `Use diverse, natural, modern contexts drawn from these domains: ${themes}.`,
+            "Generate exactly 12 unique fill-in-the-blank grammar exercises. " + topicInstruction,
+            "Use diverse, natural, modern contexts drawn from these domains: " + themes + ".",
             "Requirements for every item:",
             "1. 'sentence': an English sentence with exactly ONE blank written as ___ and the base verb (plus 'not' or adverb if needed) in parentheses right after the blank, e.g. 'By tomorrow, they ___ (finish) the audit.' For questions, include the subject inside parentheses if needed, e.g. '___ (you / ever / visit) Lisbon?'.",
             "2. 'answer': the exact single best English verb phrase that fills the blank.",
@@ -294,7 +294,7 @@ $(document).ready(function () {
         $("#grammar-check-btn").prop("disabled", true);
 
         try {
-            const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelName) + ":generateContent";
+            const endpoint = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" + encodeURIComponent(modelName) + ":generateContent";
             const response = await fetch(endpoint, {
                 method: "POST",
                 headers: {
@@ -326,7 +326,7 @@ $(document).ready(function () {
                     .trim()
                     .slice(0, 120);
                 const reason = titleMatch ? titleMatch[1].trim() : plainSnippet;
-                throw new Error(`HTTP ${response.status} [${response.url}]: ${reason || "Отримано HTML замість JSON"}`);
+                throw new Error("HTTP " + response.status + " [" + (response.url || endpoint) + "]: " + (reason || "Отримано HTML замість JSON"));
             }
 
             if (!response.ok) {
@@ -442,7 +442,7 @@ $(document).ready(function () {
         const answered = state !== null;
 
         $("#grammar-sentence").text(item.sentence);
-        $("#grammar-step-counter").text(`${currentIndex + 1}/${questions.length}`);
+        $("#grammar-step-counter").text((currentIndex + 1) + "/" + questions.length);
 
         if (answered && item.tag) {
             $("#grammar-tag").text(item.tag).removeClass("hidden");
@@ -505,11 +505,11 @@ $(document).ready(function () {
         $box.addClass(isCorrect ? "feedback-correct" : "feedback-wrong");
 
         const statusText = isCorrect
-            ? `Вірно! (${item.answer})`
-            : `Правильна відповідь: ${item.answer}`;
+            ? "Вірно! (" + item.answer + ")"
+            : "Правильна відповідь: " + item.answer;
 
         $("#grammar-feedback-status").text(statusText);
-        $("#grammar-feedback-translation").text(item.translation ? `Переклад: ${item.translation}` : "");
+        $("#grammar-feedback-translation").text(item.translation ? "Переклад: " + item.translation : "");
         $("#grammar-feedback-explanation").text(item.explanation);
     }
 
@@ -546,7 +546,7 @@ $(document).ready(function () {
     function showGrammarResults() {
         const total = questions.length;
         const percentage = Math.round((correctCount / total) * 100);
-        $("#grammar-modal-score").text(`Вірно: ${correctCount} з ${total} (${percentage}%)`);
+        $("#grammar-modal-score").text("Вірно: " + correctCount + " з " + total + " (" + percentage + "%)");
 
         if (percentage >= 85) {
             $("#grammar-modal-level").text("Відмінне володіння темою!").css("color", "#10b981");

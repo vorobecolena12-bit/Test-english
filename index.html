@@ -8,8 +8,8 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="script.js?v=7" defer></script>
     <script src="theory.js?v=5" defer></script>
-    <link rel="stylesheet" href="style.css?v=7">
-<script src="grammar.js?v=6" defer></script>
+    <link rel="stylesheet" href="style.css?v=8">
+<script src="grammar.js?v=8" defer></script>
 
 </head>
 <body>
@@ -115,7 +115,18 @@
                     <span id="grammar-tag" class="grammar-tag hidden"></span>
                     <span id="grammar-sentence" class="grammar-sentence">Натисніть «Нові речення» для старту</span>
                     <small id="grammar-hint" class="card-hint">Оберіть правильну форму дієслова</small>
-                </div>
+              <div id="grammar-usage-bar" class="usage-bar hidden">
+    <div class="usage-header">
+        <span id="usage-model-name" class="usage-model"></span>
+        <span id="usage-total-tokens" class="usage-total"></span>
+    </div>
+    <div class="usage-metrics">
+        <span>Вхід: <strong id="usage-input-tokens">0</strong></span>
+        <span>Вихід: <strong id="usage-output-tokens">0</strong></span>
+        <span>Thinking: <strong id="usage-thinking-tokens">0</strong></span>
+    </div>
+</div>
+  </div>
 
                 <div class="step-navigation">
                     <button id="grammar-prev-btn" class="nav-btn">&larr;</button>

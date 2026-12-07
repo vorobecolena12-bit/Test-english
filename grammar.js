@@ -248,7 +248,20 @@ $(document).ready(function () {
             .replace(/^```\s*/i, "")
             .replace(/\s*```$/i, "")
             .trim();
-        const parsed = JSON.parse(cleaned);
+
+        let parsed = null;
+        try {
+            parsed = JSON.parse(cleaned);
+        } catch (error) {
+            const startIndex = cleaned.indexOf("[");
+            const endIndex = cleaned.lastIndexOf("]");
+            if (startIndex !== -1 && endIndex > startIndex) {
+                parsed = JSON.parse(cleaned.slice(startIndex, endIndex + 1));
+            } else {
+                throw error;
+            }
+        }
+
         if (!Array.isArray(parsed)) {
             throw new Error("Некоректний формат відповіді від Gemini");
         }
@@ -281,12 +294,18 @@ $(document).ready(function () {
         $("#grammar-check-btn").prop("disabled", true);
 
         try {
-            const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(modelName)}:generateContent`;
             const response = await fetch(endpoint, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": apiKey
+                },
                 body: JSON.stringify({
-                    contents: [{ parts: [{ text: buildPrompt(activeGrammarSection, topicValue, seenList) }] }],
+                    contents: [{
+                        role: "user",
+                        parts: [{ text: buildPrompt(activeGrammarSection, topicValue, seenList) }]
+                    }],
                     generationConfig: {
                         temperature: 0.95,
                         responseMimeType: "application/json"
@@ -294,7 +313,22 @@ $(document).ready(function () {
                 })
             });
 
-            const payload = await response.json();
+            const rawResponseText = await response.text();
+            let payload = null;
+
+            try {
+                payload = JSON.parse(rawResponseText);
+            } catch (parseError) {
+                const titleMatch = rawResponseText.match(/<title[^>]*>([^<]+)<\/title>/i);
+                const plainSnippet = rawResponseText
+                    .replace(/<[^>]+>/g, " ")
+                    .replace(/\s+/g, " ")
+                    .trim()
+                    .slice(0, 120);
+                const reason = titleMatch ? titleMatch[1].trim() : plainSnippet;
+                throw new Error(`HTTP ${response.status}: ${reason || "Отримано HTML замість JSON"}`);
+            }
+
             if (!response.ok) {
                 const apiMessage = payload && payload.error && payload.error.message
                     ? payload.error.message

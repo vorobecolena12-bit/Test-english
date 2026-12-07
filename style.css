@@ -156,11 +156,12 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:
 .speak-card-btn svg { width: 20px; height: 20px; fill: currentColor; }
 .speak-btn:hover, .speak-card-btn:hover { background: #3b82f6; color: #ffffff; transform: scale(1.06); }
 .speak-btn.speaking, .speak-card-btn.speaking { background: #10b981; color: #ffffff; }
-.usage-bar { width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 0.86rem; color: #475569; }
-.usage-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.usage-model { font-weight: 700; color: #1d4ed8; }
-.usage-total { font-weight: 700; color: #0f172a; }
-.usage-metrics { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid #e2e8f0; }
-.usage-metrics strong { color: #1e293b; }
+.usage-bar { width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 11px; display: flex; flex-direction: column; gap: 5px; font-size: 0.78rem; color: #64748b; }
+.usage-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.usage-model { font-weight: 600; color: #64748b; }
+.usage-total { font-weight: 600; color: #475569; }
+.usage-metrics { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 5px; border-top: 1px solid #f1f5f9; }
+.usage-metrics strong { font-weight: 600; color: #475569; }
+
 
 }

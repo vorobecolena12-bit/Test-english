@@ -1,6 +1,7 @@
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR1sejaorscaaf2PnpWtqyxICuFmvOnxd7Kf1nS2NE5ATPIdKwVXIs4qdw3BOoFwv2_dXzP-06qtUoJ/pub?gid=0&single=true&output=tsv";
 const TEST_SIZE = 15;
 const CHOICE_COUNT = 4;
+const SPEAKER_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 0 1 0 7.08l-1.42-1.42a3 3 0 0 0 0-4.24l1.42-1.42zm2.83-2.83a9 9 0 0 1 0 12.74l-1.41-1.41a7 7 0 0 0 0-9.92l1.41-1.41z"/></svg>';
 
 $(document).ready(async function () {
     let fullDictionary = [];
@@ -18,6 +19,63 @@ $(document).ready(async function () {
     let isShowingTranslation = false;
     let hasRevealedCard = false;
     let autoNextTimer = null;
+    let preferredEnglishVoice = null;
+
+    function selectEnglishVoice() {
+        if (!("speechSynthesis" in window)) return;
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices.length) return;
+
+        preferredEnglishVoice =
+            voices.find(v => v.lang === "en-US" && v.name.toLowerCase().includes("google")) ||
+            voices.find(v => v.lang === "en-US") ||
+            voices.find(v => v.lang.startsWith("en-GB")) ||
+            voices.find(v => v.lang.startsWith("en")) ||
+            null;
+    }
+
+    if ("speechSynthesis" in window) {
+        selectEnglishVoice();
+        window.speechSynthesis.onvoiceschanged = selectEnglishVoice;
+    }
+
+    function speakEnglishWord(text, $button) {
+        if (!text || !("speechSynthesis" in window)) return;
+
+        window.speechSynthesis.cancel();
+        $(".speak-btn, .speak-card-btn").removeClass("speaking");
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = preferredEnglishVoice ? preferredEnglishVoice.lang : "en-US";
+        utterance.rate = 0.92;
+
+        if (preferredEnglishVoice) {
+            utterance.voice = preferredEnglishVoice;
+        }
+
+        if ($button) {
+            utterance.onstart = function () {
+                $button.addClass("speaking");
+            };
+            utterance.onend = function () {
+                $button.removeClass("speaking");
+            };
+            utterance.onerror = function () {
+                $button.removeClass("speaking");
+            };
+        }
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function updateCardSpeakButton(englishWord) {
+        const $btn = $("#speak-word-btn");
+        if (englishWord && "speechSynthesis" in window) {
+            $btn.data("word", englishWord).removeClass("hidden");
+        } else {
+            $btn.removeData("word").addClass("hidden").removeClass("speaking");
+        }
+    }
 
     function switchMainSection(sectionName) {
         $(".main-nav-btn").removeClass("active");
@@ -117,6 +175,7 @@ $(document).ready(async function () {
     async function startGame(shouldReloadSheet = true) {
         clearTimeout(autoNextTimer);
         updateModeInterface();
+        updateCardSpeakButton("");
 
         if (shouldReloadSheet || fullDictionary.length === 0) {
             $("#current-word").text("Завантаження...");
@@ -210,6 +269,7 @@ $(document).ready(async function () {
             cardStates[currentIndex] = false;
         }
 
+        updateCardSpeakButton(currentWord.en);
         renderChoiceButtons();
 
         autoNextTimer = setTimeout(function () {
@@ -236,16 +296,20 @@ $(document).ready(async function () {
             $("#card-hint").text("Натисніть на картку, щоб побачити переклад");
             $("#step-counter").text(`Вивчено: ${correctCount}/${currentTestSize} (залишилось: ${flashcardQueue.length})`);
             $("#flashcard-actions").addClass("hidden");
+            updateCardSpeakButton("");
             return;
         }
 
         const currentWord = testWords[currentIndex];
+        const isAnswered = cardStates[currentIndex] !== null;
+
         $("#current-word").text(currentWord.ua);
         $("#step-counter").text((currentIndex + 1) + "/" + currentTestSize);
+        updateCardSpeakButton(isAnswered ? currentWord.en : "");
 
         if (currentMode === "typing") {
             $("#card-hint").text("Натисніть на картку або Enter для перевірки");
-            if (cardStates[currentIndex] === null) {
+            if (!isAnswered) {
                 $("#translation-input").val("").prop("disabled", false).focus();
             } else {
                 $("#translation-input").val(userAnswers[currentIndex]).prop("disabled", true);
@@ -284,13 +348,21 @@ $(document).ready(async function () {
             $("#current-word").text(currentWord.en);
             $("#card-hint").text("Натисніть ще раз, щоб повернути українське слово");
             $("#flashcard-actions").removeClass("hidden");
+            updateCardSpeakButton(currentWord.en);
         } else {
             $("#word-card").removeClass("card-flipped");
             $("#card-subword").text("").addClass("hidden");
             $("#current-word").text(currentWord.ua);
             $("#card-hint").text("Натисніть на картку, щоб побачити переклад");
+            updateCardSpeakButton("");
         }
     }
+
+    $("#speak-word-btn").click(function (e) {
+        e.stopPropagation();
+        const wordToSpeak = $(this).data("word");
+        speakEnglishWord(wordToSpeak, $(this));
+    });
 
     $("#word-card").click(function () {
         if (currentMode === "flashcards") {
@@ -332,6 +404,8 @@ $(document).ready(async function () {
             $("#validation-error").text("Правильно: " + testWords[currentIndex].en);
             cardStates[currentIndex] = false;
         }
+
+        updateCardSpeakButton(testWords[currentIndex].en);
 
         autoNextTimer = setTimeout(function () {
             if (!cardStates.includes(null)) {
@@ -496,7 +570,25 @@ $(document).ready(async function () {
         sortedDict.forEach(item => {
             if (item.en.toLowerCase().includes(query) || item.ua.toLowerCase().includes(query)) {
                 const $row = $("<div>").addClass("dict-row");
-                $row.append($("<span>").addClass("dict-en").text(item.en));
+                const $left = $("<div>").addClass("dict-left");
+
+                if ("speechSynthesis" in window) {
+                    const $speakBtn = $("<button>")
+                        .attr({
+                            type: "button",
+                            "aria-label": "Прослухати " + item.en,
+                            title: "Прослухати вимову"
+                        })
+                        .addClass("speak-btn")
+                        .html(SPEAKER_ICON_SVG)
+                        .on("click", function () {
+                            speakEnglishWord(item.en, $(this));
+                        });
+                    $left.append($speakBtn);
+                }
+
+                $left.append($("<span>").addClass("dict-en").text(item.en));
+                $row.append($left);
                 $row.append($("<span>").addClass("dict-ua").text(item.ua));
                 $list.append($row);
             }
@@ -510,6 +602,9 @@ $(document).ready(async function () {
     });
 
     $("#close-dict-btn").click(function () {
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+        }
         $("#dictionary-modal").fadeOut(200);
     });
 

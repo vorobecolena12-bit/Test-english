@@ -294,7 +294,7 @@ $(document).ready(function () {
         $("#grammar-check-btn").prop("disabled", true);
 
         try {
-            const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(modelName)}:generateContent`;
+            const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelName) + ":generateContent";
             const response = await fetch(endpoint, {
                 method: "POST",
                 headers: {
@@ -326,7 +326,7 @@ $(document).ready(function () {
                     .trim()
                     .slice(0, 120);
                 const reason = titleMatch ? titleMatch[1].trim() : plainSnippet;
-                throw new Error(`HTTP ${response.status}: ${reason || "Отримано HTML замість JSON"}`);
+                throw new Error(`HTTP ${response.status} [${response.url}]: ${reason || "Отримано HTML замість JSON"}`);
             }
 
             if (!response.ok) {

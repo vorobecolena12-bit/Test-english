@@ -134,6 +134,47 @@ $(document).ready(function () {
         return saved;
     }
 
+    function getThinkingLevelForModel(modelName) {
+        const lowerName = String(modelName || "").toLowerCase();
+        if (/(neon|argon|carbon|pro)/.test(lowerName)) {
+            return "low";
+        }
+        return "minimal";
+    }
+
+    function buildGenerationConfig(thinkingLevel) {
+        const config = {
+            temperature: 0.95,
+            responseMimeType: "application/json"
+        };
+        if (thinkingLevel) {
+            config.thinkingConfig = {
+                thinkingLevel: thinkingLevel
+            };
+        }
+        return config;
+    }
+
+    function renderUsageStats(usageMetadata, modelName, appliedThinkingLevel) {
+        if (!usageMetadata) {
+            $("#grammar-usage-bar").addClass("hidden");
+            return;
+        }
+
+        const inputTokens = Number(usageMetadata.promptTokenCount || 0);
+        const outputTokens = Number(usageMetadata.candidatesTokenCount || 0);
+        const thinkingTokens = Number(usageMetadata.thoughtsTokenCount || 0);
+        const totalTokens = Number(usageMetadata.totalTokenCount || (inputTokens + outputTokens + thinkingTokens));
+        const modeSuffix = appliedThinkingLevel ? " (" + appliedThinkingLevel + ")" : "";
+
+        $("#usage-model-name").text(modelName + modeSuffix);
+        $("#usage-total-tokens").text("Разом: " + totalTokens.toLocaleString("uk-UA") + " токенів");
+        $("#usage-input-tokens").text(inputTokens.toLocaleString("uk-UA"));
+        $("#usage-output-tokens").text(outputTokens.toLocaleString("uk-UA"));
+        $("#usage-thinking-tokens").text(thinkingTokens.toLocaleString("uk-UA"));
+        $("#grammar-usage-bar").removeClass("hidden");
+    }
+
     function getCachedModels() {
         try {
             const raw = localStorage.getItem(STORAGE_MODELS_CACHE_KEY);
@@ -424,6 +465,41 @@ $(document).ready(function () {
         return parsed;
     }
 
+    async function sendGenerateRequest(endpoint, apiKey, promptText, thinkingLevel) {
+        const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey
+            },
+            body: JSON.stringify({
+                contents: [{
+                    role: "user",
+                    parts: [{ text: promptText }]
+                }],
+                generationConfig: buildGenerationConfig(thinkingLevel)
+            })
+        });
+
+        const rawResponseText = await response.text();
+        let payload = null;
+
+        try {
+            payload = JSON.parse(rawResponseText);
+        } catch (parseError) {
+            const titleMatch = rawResponseText.match(/<title[^>]*>([^<]+)<\/title>/i);
+            const plainSnippet = rawResponseText
+                .replace(/<[^>]+>/g, " ")
+                .replace(/\s+/g, " ")
+                .trim()
+                .slice(0, 120);
+            const reason = titleMatch ? titleMatch[1].trim() : plainSnippet;
+            throw new Error("HTTP " + response.status + " [" + (response.url || endpoint) + "]: " + (reason || "Отримано HTML замість JSON"));
+        }
+
+        return { response: response, payload: payload };
+    }
+
     async function fetchGrammarBatch() {
         const apiKey = getApiKey();
         if (!apiKey) {
@@ -451,39 +527,29 @@ $(document).ready(function () {
 
         try {
             const endpoint = ["https:", "", API_HOST, "v1beta", "models", encodeURIComponent(modelName) + ":generateContent"].join("/");
-            const response = await fetch(endpoint, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "x-goog-api-key": apiKey
-                },
-                body: JSON.stringify({
-                    contents: [{
-                        role: "user",
-                        parts: [{ text: buildPrompt(activeGrammarSection, topicValue, seenList) }]
-                    }],
-                    generationConfig: {
-                        temperature: 0.95,
-                        responseMimeType: "application/json"
+            const promptText = buildPrompt(activeGrammarSection, topicValue, seenList);
+            let appliedThinkingLevel = getThinkingLevelForModel(modelName);
+            let result = await sendGenerateRequest(endpoint, apiKey, promptText, appliedThinkingLevel);
+
+            if (!result.response.ok && result.response.status === 400) {
+                const errMsg = result.payload && result.payload.error && result.payload.error.message
+                    ? result.payload.error.message.toLowerCase()
+                    : "";
+
+                if (errMsg.includes("thinking")) {
+                    if (appliedThinkingLevel === "minimal") {
+                        appliedThinkingLevel = "low";
+                        result = await sendGenerateRequest(endpoint, apiKey, promptText, appliedThinkingLevel);
                     }
-                })
-            });
-
-            const rawResponseText = await response.text();
-            let payload = null;
-
-            try {
-                payload = JSON.parse(rawResponseText);
-            } catch (parseError) {
-                const titleMatch = rawResponseText.match(/<title[^>]*>([^<]+)<\/title>/i);
-                const plainSnippet = rawResponseText
-                    .replace(/<[^>]+>/g, " ")
-                    .replace(/\s+/g, " ")
-                    .trim()
-                    .slice(0, 120);
-                const reason = titleMatch ? titleMatch[1].trim() : plainSnippet;
-                throw new Error("HTTP " + response.status + " [" + (response.url || endpoint) + "]: " + (reason || "Отримано HTML замість JSON"));
+                    if (!result.response.ok && result.response.status === 400) {
+                        appliedThinkingLevel = null;
+                        result = await sendGenerateRequest(endpoint, apiKey, promptText, null);
+                    }
+                }
             }
+
+            const response = result.response;
+            const payload = result.payload;
 
             if (!response.ok) {
                 const apiMessage = payload && payload.error && payload.error.message
@@ -491,6 +557,8 @@ $(document).ready(function () {
                     : "Помилка запиту до Gemini API (" + response.status + ")";
                 throw new Error(apiMessage);
             }
+
+            renderUsageStats(payload.usageMetadata, modelName, appliedThinkingLevel);
 
             const textPart = payload &&
                 payload.candidates &&

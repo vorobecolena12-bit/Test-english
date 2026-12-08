@@ -243,7 +243,7 @@ const THEORY_DATA = {
                         formula: "дія + in case + Present / Past",
                         usage: "Значення «про всяк випадок / на випадок, якщо».",
                         example: "Take an umbrella in case it rains.",
-                        markers: "дія заздалегідь для підстраховки"
+                        markers: "дія заздалегь для підстраховки"
                     },
                     {
                         name: "supposing (that) / what if",
@@ -258,6 +258,272 @@ const THEORY_DATA = {
                         usage: "Скорочена заміна 2nd або 3rd Conditional («якби не...»).",
                         example: "But for your help, I would have failed the exam.",
                         markers: "після конструкції йде іменник або герундій"
+                    }
+                ]
+            }
+        ]
+    },
+    articles: {
+        summary: "Вибір артикля залежить від того, чи є іменник злічуваним в однині та чи конкретний він для співрозмовника. Вибір між a та an визначається звуком на початку наступного слова, а не літерою (a university, an hour).",
+        headers: ["Артикль", "Правило вибору", "Коли використовується", "Приклад і нюанси"],
+        rows: [
+            {
+                name: "a",
+                formula: "a + приголосний звук\n(тільки злічувані в однині)",
+                usage: "Перша згадка предмета, один із багатьох, професія, загальна характеристика.",
+                example: "He bought a laptop and a useful book.",
+                markers: "a university [ju:], a European city, a one-way ticket"
+            },
+            {
+                name: "an",
+                formula: "an + голосний звук\n(тільки злічувані в однині)",
+                usage: "Те саме значення, що й a, але перед словами на голосний звук.",
+                example: "She waited for an hour at an airport.",
+                markers: "an honest person, an MBA, an umbrella"
+            },
+            {
+                name: "the",
+                formula: "the + будь-який іменник\n(однина, множина, незлічувані)",
+                usage: "Конкретний предмет (відомий із контексту), унікальні об'єкти, найвищий ступінь порівняння, порядкові числівники.",
+                example: "Close the window. The sun is bright today.",
+                markers: "the best, the first, the same, the internet"
+            },
+            {
+                name: "Нульовий (-)",
+                formula: "без артикля (-)\n(множина або незлічувані)",
+                usage: "Узагальнення (усі речі взагалі), абстрактні поняття, мови, види спорту, прийоми їжі, імена.",
+                example: "Music helps people relax. Coffee is popular.",
+                markers: "speak English, play football, have breakfast"
+            }
+        ],
+        extraTables: [
+            {
+                title: "Географія та сталі вирази",
+                headers: ["Категорія", "З the", "Без артикля (-)", "Приклад"],
+                rows: [
+                    {
+                        name: "Країни й міста",
+                        formula: "множина або слова:\nStates, Republic, Kingdom",
+                        usage: "Більшість країн, міст, континентів та вулиць пишуться без артикля.",
+                        example: "Ukraine, Kyiv, Europe — але the USA, the UK, the Netherlands",
+                        markers: "виняток: the Hague"
+                    },
+                    {
+                        name: "Водойми й гори",
+                        formula: "річки, моря, океани,\nгірські хребти, пустелі",
+                        usage: "Окремі озера (зі словом Lake) та окремі вершини — без артикля.",
+                        example: "the Dnipro, the Black Sea, the Alps — але Mount Everest, Lake Victoria",
+                        markers: "the Sahara, the Pacific Ocean"
+                    },
+                    {
+                        name: "Заклади (мета vs будівля)",
+                        formula: "the — конкретна будівля\n(прийшов у гості/у справах)",
+                        usage: "Без артикля, коли йдеться про пряме призначення (вчитися, лікуватися, спати).",
+                        example: "go to school (вчитися) vs go to the school (на збори)",
+                        markers: "at work, in hospital, in bed, at university"
+                    },
+                    {
+                        name: "Час, музика, транспорт",
+                        formula: "in the morning/evening,\nplay the piano/guitar",
+                        usage: "Транспорт після by та час доби зі словом at night — без артикля.",
+                        example: "by bus, on foot, at night — але in the afternoon, on the radio",
+                        markers: "watch TV (без the), listen to the radio (з the)"
+                    }
+                ]
+            }
+        ]
+    },
+    modals: {
+        summary: "Модальні дієслова виражають ставлення до дії: можливість, обов'язок, пораду, дозвіл або припущення. Після чистих модальних (can, must, should, may, might, would) ставиться інфінітив без to (V1), і до них не додається -s у 3-й особі.",
+        headers: ["Дієслово", "Форма", "Значення", "Приклад і нюанси"],
+        rows: [
+            {
+                name: "can / could / be able to",
+                formula: "can / could + V1\nbe able to + V1",
+                usage: "Фізична/розумова здатність, прохання, дозвіл. Для майбутнього й одноразового успіху в минулому вживають be able to.",
+                example: "She could swim at five, and she was able to win the race.",
+                markers: "will be able to (майбутнє)"
+            },
+            {
+                name: "must / have to",
+                formula: "must + V1\nhave/has/had to + V1",
+                usage: "must — внутрішнє переконання або суворе правило; have to — зовнішня необхідність (працює в усіх часах).",
+                example: "I must call my mom. We had to restart the server.",
+                markers: "у минулому замість must завжди had to"
+            },
+            {
+                name: "mustn't vs don't have to",
+                formula: "mustn't + V1 (заборона)\ndon't have to + V1 (не обов'язково)",
+                usage: "Критична різниця: mustn't = заборонено робити; don't have to = немає потреби, але можна.",
+                example: "You mustn't park here. You don't have to wear a tie.",
+                markers: "don't need to / needn't = не обов'язково"
+            },
+            {
+                name: "should / ought to / had better",
+                formula: "should + V1\nought to + V1\nhad better (not) + V1",
+                usage: "Порада, рекомендація. had better — сильна порада з попередженням про наслідки.",
+                example: "You should back up your files. You'd better hurry up.",
+                markers: "had better стосується теперішнього/майбутнього"
+            },
+            {
+                name: "may / might / could",
+                formula: "may / might / could + V1",
+                usage: "Ймовірність (30–50%) або ввічливий дозвіл (May I...?).",
+                example: "It might rain later. May I ask a question?",
+                markers: "might — трохи менша впевненість, ніж may"
+            }
+        ],
+        extraTables: [
+            {
+                title: "Припущення та модальні дієслова в минулому (Perfect Modals)",
+                headers: ["Конструкція", "Формула", "Коли використовується", "Приклад"],
+                rows: [
+                    {
+                        name: "Впевненість (Зараз)",
+                        formula: "must + V1 (точно так)\ncan't + V1 (точно ні)",
+                        usage: "Логічний висновок на основі фактів у теперішньому.",
+                        example: "He must be tired after that flight. That can't be true!",
+                        markers: "для заперечення впевненості — can't, не mustn't"
+                    },
+                    {
+                        name: "Впевненість (Минуле)",
+                        formula: "must have + V3\ncan't / couldn't have + V3",
+                        usage: "Логічний висновок про подію, що вже відбулася.",
+                        example: "The streets are wet — it must have rained last night.",
+                        markers: "She can't have forgotten (не могла забути)"
+                    },
+                    {
+                        name: "Можливість (Минуле)",
+                        formula: "might / may / could have + V3",
+                        usage: "Припущення, що щось, можливо, трапилося в минулому.",
+                        example: "He might have missed the train.",
+                        markers: "could have + V3 також: міг зробити, але не зробив"
+                    },
+                    {
+                        name: "Жаль або критика",
+                        formula: "should (not) have + V3",
+                        usage: "Варто було зробити (або не робити) в минулому.",
+                        example: "I should have saved the document earlier.",
+                        markers: "You shouldn't have said that"
+                    },
+                    {
+                        name: "Зайва дія в минулому",
+                        formula: "needn't have + V3",
+                        usage: "Дію зробили, але виявилося, що в ній не було потреби.",
+                        example: "You needn't have bought milk — we already had two liters.",
+                        markers: "didn't need to = не було потреби (і зазвичай не робили)"
+                    }
+                ]
+            }
+        ]
+    },
+    phrasals: {
+        summary: "Фразове дієслово складається з дієслова + частки (прийменника/прислівника), які разом утворюють нове значення. Важливо запам'ятовувати контекст і звертати увагу на те, чи можна вставити додаток усередину.",
+        headers: ["Фразове дієслово", "Переклад", "Контекст", "Приклад"],
+        rows: [
+            {
+                name: "figure out",
+                formula: "розібратися, з'ясувати",
+                usage: "Знайти рішення задачі або зрозуміти, як щось працює.",
+                example: "We finally figured out why the code crashed.",
+                markers: "роздільне: figure it out"
+            },
+            {
+                name: "set up",
+                formula: "налаштувати, заснувати",
+                usage: "Налаштувати програму/систему або організувати зустріч/бізнес.",
+                example: "She set up a new repository on GitHub.",
+                markers: "роздільне: set it up"
+            },
+            {
+                name: "carry out",
+                formula: "виконати, провести",
+                usage: "Провести дослідження, тест, план або завдання.",
+                example: "The team carried out a security audit.",
+                markers: "офіційніше за do"
+            },
+            {
+                name: "look into",
+                formula: "дослідити, розібратися в питанні",
+                usage: "Уважно перевірити проблему або звернення.",
+                example: "Support promised to look into the issue.",
+                markers: "нероздільне: look into it"
+            },
+            {
+                name: "put off",
+                formula: "відкласти на потім",
+                usage: "Перенести дедлайн, зустріч або справу.",
+                example: "Never put off until tomorrow what you can do today.",
+                markers: "роздільне: put it off"
+            },
+            {
+                name: "call off",
+                formula: "скасувати",
+                usage: "Повністю відмінити подію або зустріч.",
+                example: "They called off the match because of the storm.",
+                markers: "синонім: cancel"
+            },
+            {
+                name: "give up",
+                formula: "здатися, кинути звичку",
+                usage: "Припинити спроби або відмовитися від чогось (+ V-ing).",
+                example: "He gave up drinking soda last month.",
+                markers: "Don't give up!"
+            },
+            {
+                name: "turn down",
+                formula: "відхилити; зменшити гучність",
+                usage: "Відмовитися від пропозиції або притишити звук.",
+                example: "She turned down the job offer.",
+                markers: "роздільне: turn it down"
+            },
+            {
+                name: "run out of",
+                formula: "вичерпатися, закінчитися",
+                usage: "Коли не залишилося часу, грошей, заряду чи ресурсів.",
+                example: "We ran out of coffee this morning.",
+                markers: "нероздільне (3 слова)"
+            },
+            {
+                name: "look forward to",
+                formula: "з нетерпінням чекати",
+                usage: "Після to завжди йде іменник або дієслово з -ing.",
+                example: "I'm looking forward to seeing you.",
+                markers: "нероздільне: to + V-ing"
+            },
+            {
+                name: "come across",
+                formula: "випадково натрапити",
+                usage: "Знайти щось або зустріти когось ненавмисно.",
+                example: "I came across a great tutorial yesterday.",
+                markers: "нероздільне: come across it"
+            },
+            {
+                name: "put up with",
+                formula: "миритися, терпіти",
+                usage: "Терпіти неприємну ситуацію або поведінку.",
+                example: "I can't put up with this noise anymore.",
+                markers: "нероздільне (3 слова)"
+            }
+        ],
+        extraTables: [
+            {
+                title: "Роздільні та нероздільні (Separable vs Inseparable)",
+                headers: ["Тип", "Правило порядку слів", "Займенник (it / him / them)", "Приклад"],
+                rows: [
+                    {
+                        name: "Separable (Роздільні)",
+                        formula: "verb + noun + particle\nабо verb + particle + noun",
+                        usage: "Якщо додаток — займенник (it, them), він ОБОВ'ЯЗКОВО стоїть усередині.",
+                        example: "Turn off the light / Turn the light off / Turn it off",
+                        markers: "НЕПРАВИЛЬНО: Turn off it"
+                    },
+                    {
+                        name: "Inseparable (Нероздільні)",
+                        formula: "verb + particle + object",
+                        usage: "Додаток і займенник завжди стоять ТІЛЬКИ після частки.",
+                        example: "Look after the cat / Look after it",
+                        markers: "усі 3-слівні (run out of, get along with) — нероздільні"
                     }
                 ]
             }

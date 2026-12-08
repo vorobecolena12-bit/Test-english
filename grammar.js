@@ -82,6 +82,38 @@ const GRAMMAR_SECTIONS = {
             { value: "Third Conditional", label: "Third Conditional" },
             { value: "Mixed Conditionals (3+2 and 2+3)", label: "Mixed Conditionals" }
         ]
+    },
+    articles: {
+        title: "Артиклі (a / an / the / -)",
+        topics: [
+            { value: "allArticles", label: "Усі випадки артиклів (Мікс)" },
+            { value: "aVsAn", label: "a vs an (звуки та винятки)" },
+            { value: "indefiniteVsDefinite", label: "a / an vs the (конкретне й загальне)" },
+            { value: "zeroArticle", label: "Нульовий артикль (-) vs the" },
+            { value: "geographyArticles", label: "Географічні назви" },
+            { value: "fixedExpressionsArticles", label: "Сталі вирази та заклади" }
+        ]
+    },
+    modals: {
+        title: "Модальні дієслова (Modals)",
+        topics: [
+            { value: "allModals", label: "Усі модальні дієслова (Мікс)" },
+            { value: "obligationModals", label: "Обов'язок і заборона (must / have to / mustn't)" },
+            { value: "abilityPermissionModals", label: "Здатність і дозвіл (can / could / be able to / may)" },
+            { value: "adviceModals", label: "Поради й очікування (should / ought to / had better)" },
+            { value: "deductionPresentModals", label: "Припущення зараз (must / might / can't + V1)" },
+            { value: "pastModals", label: "Модальні в минулому (must / might / should have + V3)" }
+        ]
+    },
+    phrasals: {
+        title: "Фразові дієслова (Phrasal Verbs)",
+        topics: [
+            { value: "allPhrasals", label: "Популярні фразові дієслова (Мікс B1–B2)" },
+            { value: "workTechPhrasals", label: "Робота, навчання та IT" },
+            { value: "dailyPhrasals", label: "Повсякденне життя та звички" },
+            { value: "travelSocialPhrasals", label: "Подорожі та спілкування" },
+            { value: "sameVerbPhrasals", label: "Схожі дієслова (get / take / look / put / break)" }
+        ]
     }
 };
 
@@ -104,11 +136,15 @@ const CONTRACTION_REPLACEMENTS = [
     [/\bshouldn't\b/g, "should not"],
     [/\bshan't\b/g, "shall not"],
     [/\bmustn't\b/g, "must not"],
+    [/\bneedn't\b/g, "need not"],
     [/\bi'm\b/g, "i am"],
     [/([a-z])'re\b/g, "$1 are"],
     [/([a-z])'ve\b/g, "$1 have"],
-    [/([a-z])'ll\b/g, "$1 will"]
+    [/([a-z])'ll\b/g, "$1 will"],
+    [/\b(i|you|he|she|we|they)'d better\b/g, "$1 had better"]
 ];
+
+const ZERO_ARTICLE_ALIASES = new Set(["-", "–", "—", "no article", "zero", "zero article", "none", "nothing", "x"]);
 
 $(document).ready(function () {
     let activeGrammarSection = "tenses";
@@ -340,6 +376,10 @@ $(document).ready(function () {
             .toLowerCase()
             .replace(/\s+/g, " ");
 
+        if (activeGrammarSection === "articles" && ZERO_ARTICLE_ALIASES.has(normalized)) {
+            return "-";
+        }
+
         for (const [pattern, replacement] of CONTRACTION_REPLACEMENTS) {
             normalized = normalized.replace(pattern, replacement);
         }
@@ -409,10 +449,64 @@ $(document).ready(function () {
             return "Focus strictly on " + topicValue + ".";
         }
 
-        if (topicValue === "allConditionals") {
-            return "Cover a balanced mix of Zero, First, Second, Third, and Mixed Conditionals.";
+        if (sectionKey === "conditionals") {
+            if (topicValue === "allConditionals") {
+                return "Cover a balanced mix of Zero, First, Second, Third, and Mixed Conditionals.";
+            }
+            return "Focus strictly on " + topicValue + ".";
         }
-        return "Focus strictly on " + topicValue + ".";
+
+        if (sectionKey === "articles") {
+            if (topicValue === "allArticles") {
+                return "Cover a balanced mix of English articles: 'a', 'an', 'the', and zero article ('-'), including general vs specific nouns, professions, superlatives, geography, and fixed expressions.";
+            }
+            if (topicValue === "aVsAn") {
+                return "Focus on phonetic distinctions between 'a' and 'an' (including tricky cases like 'a university', 'an hour', 'an honest', 'a European', 'an MBA') mixed with clear 'the' or '-' cases.";
+            }
+            if (topicValue === "indefiniteVsDefinite") {
+                return "Focus on the contrast between indefinite articles ('a' / 'an') and the definite article ('the') depending on context.";
+            }
+            if (topicValue === "zeroArticle") {
+                return "Focus on when to use zero article ('-') versus 'the' (generalizations, abstract nouns, uncountable nouns, meals, sports, languages vs specific references).";
+            }
+            if (topicValue === "geographyArticles") {
+                return "Focus on English articles with geographical names: countries, plural country names, rivers, seas, oceans, lakes, mountains, mountain ranges, deserts, and cities.";
+            }
+            return "Focus on fixed expressions and institutions with or without 'the' (at work, in hospital, go to school vs the school, play the piano, by bus, in the morning, at night).";
+        }
+
+        if (sectionKey === "modals") {
+            if (topicValue === "allModals") {
+                return "Cover a balanced mix of English modal verbs: obligation (must, have to, mustn't, don't have to), ability/permission (can, could, be able to, may), advice (should, ought to, had better), and deduction/past modals (must/might/can't/should have + V3).";
+            }
+            if (topicValue === "obligationModals") {
+                return "Focus on obligation, necessity, and prohibition: must, have to, had to, mustn't, don't have to, needn't.";
+            }
+            if (topicValue === "abilityPermissionModals") {
+                return "Focus on ability, possibility, and polite permission: can, could, was able to, will be able to, may, might.";
+            }
+            if (topicValue === "adviceModals") {
+                return "Focus on advice, warnings, and expectations: should, shouldn't, ought to, had better, had better not.";
+            }
+            if (topicValue === "deductionPresentModals") {
+                return "Focus on logical deduction in the present: must + V1, can't + V1, might/may/could + V1 (and continuous forms like must be working).";
+            }
+            return "Focus on past modals (Perfect Modals): must have + V3, can't have + V3, might/could have + V3, should/shouldn't have + V3, needn't have + V3.";
+        }
+
+        if (topicValue === "allPhrasals") {
+            return "Cover a diverse B1-B2 mix of high-frequency English phrasal verbs in natural sentences (e.g. figure out, put off, call off, give up, run out of, look forward to, turn down, set up, look into, come across, put up with, carry out, break down, get along with).";
+        }
+        if (topicValue === "workTechPhrasals") {
+            return "Focus on phrasal verbs commonly used in work, study, and IT/tech contexts (e.g. set up, figure out, back up, carry out, look into, roll out, log in, shut down, catch up on, hand in).";
+        }
+        if (topicValue === "dailyPhrasals") {
+            return "Focus on everyday life and habits phrasal verbs (e.g. give up, run out of, put off, turn down, clean up, work out, wake up, throw away, take up, cut down on).";
+        }
+        if (topicValue === "travelSocialPhrasals") {
+            return "Focus on travel and social communication phrasal verbs (e.g. check in, take off, see off, get along with, catch up with, show up, hang out, drop by, break up, make up).";
+        }
+        return "Focus on easily confused phrasal verbs sharing the same base verb (get, take, look, put, break, turn) with different particles.";
     }
 
     function buildPrompt(sectionKey, topicValue, seenList) {
@@ -423,17 +517,52 @@ $(document).ready(function () {
             ? "Do NOT repeat or paraphrase any of these previously used sentences:\n- " + avoidList.join("\n- ")
             : "Make every sentence completely original and varied.";
 
+        let itemRules = [];
+
+        if (sectionKey === "articles") {
+            itemRules = [
+                "1. 'sentence': a clear English sentence with exactly ONE blank written as ___ where an article (or zero article) belongs. Do NOT put the answer or any article hint in parentheses. Ensure the sentence has only ONE unambiguous best answer.",
+                "2. 'answer': strictly one of: 'a', 'an', 'the', or '-' (use '-' for zero article / no article).",
+                "3. 'options': always the array ['a', 'an', 'the', '-'].",
+                "4. 'tag': short English label of the article rule (e.g. 'Definite Article (the)', 'Zero Article (-)', 'Indefinite Article (an)').",
+                "5. 'translation': natural Ukrainian translation of the completed sentence.",
+                "6. 'explanation': concise 1-2 sentence explanation in Ukrainian of why this article (or no article) is required."
+            ];
+        } else if (sectionKey === "modals") {
+            itemRules = [
+                "1. 'sentence': an English sentence with exactly ONE blank written as ___ where the modal verb phrase belongs. Right after ___, add a brief Ukrainian meaning cue and the base verb in parentheses WITHOUT revealing the modal itself, e.g. 'You ___ (заборонено / park) near the emergency exit.' or 'She ___ (напевно / forget) her keys at home.'",
+                "2. 'answer': the exact single best English modal verb phrase (including the main verb in the right form, e.g. 'mustn't park', 'must have forgotten', 'don't have to pay').",
+                "3. 'options': an array of exactly 4 distinct English modal verb phrases including the exact 'answer' and 3 plausible distractors with different modals or verb forms.",
+                "4. 'tag': short English grammar tag (e.g. 'Prohibition (mustn\\'t)', 'Past Deduction', 'Advice (had better)').",
+                "5. 'translation': natural Ukrainian translation of the completed sentence.",
+                "6. 'explanation': concise 1-2 sentence explanation in Ukrainian of why this modal verb and form are required."
+            ];
+        } else if (sectionKey === "phrasals") {
+            itemRules = [
+                "1. 'sentence': an English sentence with exactly ONE blank written as ___ where the phrasal verb belongs, followed immediately by a short Ukrainian meaning hint in parentheses (e.g. 'They decided to ___ (скасувати) the conference due to the storm.').",
+                "2. 'answer': the exact English phrasal verb conjugated in the tense/form required by the sentence (e.g. 'call off', 'gave up', 'ran out of').",
+                "3. 'options': an array of exactly 4 distinct English phrasal verbs in the same grammatical form, including the exact 'answer' and 3 plausible distractors.",
+                "4. 'tag': the base infinitive form of the phrasal verb (e.g. 'call off', 'give up', 'run out of').",
+                "5. 'translation': natural Ukrainian translation of the completed sentence.",
+                "6. 'explanation': concise 1-2 sentence explanation in Ukrainian explaining the meaning of this phrasal verb and why the distractors do not fit."
+            ];
+        } else {
+            itemRules = [
+                "1. 'sentence': an English sentence with exactly ONE blank written as ___ and the base verb (plus 'not' or adverb if needed) in parentheses right after the blank, e.g. 'By tomorrow, they ___ (finish) the audit.' For questions, include the subject inside parentheses if needed, e.g. '___ (you / ever / visit) Lisbon?'.",
+                "2. 'answer': the exact single best English verb phrase that fills the blank.",
+                "3. 'options': an array of exactly 4 distinct English verb forms including the exact 'answer' and 3 plausible grammar distractors from other tenses or structures.",
+                "4. 'tag': the short name of the grammar tense or conditional type in English (e.g. 'Past Perfect', 'Present Continuous Passive', 'Second Conditional').",
+                "5. 'translation': natural Ukrainian translation of the completed sentence.",
+                "6. 'explanation': concise 1-2 sentence explanation in Ukrainian of why this exact form is required."
+            ];
+        }
+
         return [
             "You are an expert English grammar teacher for Ukrainian-speaking students.",
             "Generate exactly 12 unique fill-in-the-blank grammar exercises. " + topicInstruction,
             "Use diverse, natural, modern contexts drawn from these domains: " + themes + ".",
             "Requirements for every item:",
-            "1. 'sentence': an English sentence with exactly ONE blank written as ___ and the base verb (plus 'not' or adverb if needed) in parentheses right after the blank, e.g. 'By tomorrow, they ___ (finish) the audit.' For questions, include the subject inside parentheses if needed, e.g. '___ (you / ever / visit) Lisbon?'.",
-            "2. 'answer': the exact single best English verb phrase that fills the blank.",
-            "3. 'options': an array of exactly 4 distinct English verb forms including the exact 'answer' and 3 plausible grammar distractors from other tenses or structures.",
-            "4. 'tag': the short name of the grammar tense or conditional type in English (e.g. 'Past Perfect', 'Present Continuous Passive', 'Second Conditional').",
-            "5. 'translation': natural Ukrainian translation of the completed sentence.",
-            "6. 'explanation': concise 1-2 sentence explanation in Ukrainian of why this exact form is required.",
+            ...itemRules,
             avoidText,
             "Return ONLY a valid JSON array of 12 objects with keys: sentence, answer, options, tag, translation, explanation."
         ].join("\n");
@@ -586,13 +715,22 @@ $(document).ready(function () {
                     continue;
                 }
 
-                const cleanAnswer = String(item.answer).trim();
-                const optionSet = new Set(item.options.map(opt => String(opt).trim()).filter(Boolean));
-                optionSet.add(cleanAnswer);
+                const rawAnswer = String(item.answer).trim();
+                const cleanAnswer = activeGrammarSection === "articles" && ZERO_ARTICLE_ALIASES.has(rawAnswer.toLowerCase())
+                    ? "-"
+                    : rawAnswer;
 
-                const finalOptions = shuffleList(Array.from(optionSet)).slice(0, 4);
-                if (!finalOptions.includes(cleanAnswer)) {
-                    finalOptions[0] = cleanAnswer;
+                let finalOptions;
+                if (activeGrammarSection === "articles") {
+                    finalOptions = ["a", "an", "the", "-"];
+                } else {
+                    const optionSet = new Set(item.options.map(opt => String(opt).trim()).filter(Boolean));
+                    optionSet.add(cleanAnswer);
+                    finalOptions = shuffleList(Array.from(optionSet)).slice(0, 4);
+                    if (!finalOptions.includes(cleanAnswer)) {
+                        finalOptions[0] = cleanAnswer;
+                    }
+                    finalOptions = shuffleList(finalOptions);
                 }
 
                 seenSet.add(signature);
@@ -601,7 +739,7 @@ $(document).ready(function () {
                 freshQuestions.push({
                     sentence: String(item.sentence).trim(),
                     answer: cleanAnswer,
-                    options: shuffleList(finalOptions),
+                    options: finalOptions,
                     tag: String(item.tag || "").trim(),
                     translation: String(item.translation || "").trim(),
                     explanation: String(item.explanation || "").trim()
@@ -642,6 +780,11 @@ $(document).ready(function () {
     function updateGrammarModeUI() {
         $("#grammar-choice-wrapper").toggleClass("hidden", grammarMode !== "choice");
         $("#grammar-typing-wrapper").toggleClass("hidden", grammarMode !== "typing");
+
+        const placeholder = activeGrammarSection === "articles"
+            ? "Впишіть a, an, the або - (без артикля)..."
+            : "Впишіть пропущену форму...";
+        $("#grammar-input").attr("placeholder", placeholder);
     }
 
     function renderCurrentQuestion() {
@@ -675,10 +818,14 @@ $(document).ready(function () {
         }
 
         if (grammarMode === "choice") {
-            $("#grammar-hint").text("Оберіть правильний варіант для пропуску");
+            $("#grammar-hint").text(activeGrammarSection === "articles"
+                ? "Оберіть артикль (або «-», якщо артикль не потрібен)"
+                : "Оберіть правильний варіант для пропуску");
             renderGrammarChoices(item, answered);
         } else {
-            $("#grammar-hint").text("Впишіть пропущену форму і натисніть Enter");
+            $("#grammar-hint").text(activeGrammarSection === "articles"
+                ? "Впишіть a, an, the або - і натисніть Enter"
+                : "Впишіть пропущену форму і натисніть Enter");
             if (answered) {
                 $("#grammar-input").val(userAnswers[currentIndex]).prop("disabled", true);
                 $("#grammar-check-btn").prop("disabled", true);
@@ -704,7 +851,10 @@ $(document).ready(function () {
         const normalizedCorrect = normalizeGrammarAnswer(item.answer);
 
         item.options.forEach(option => {
-            const $btn = $("<button>").addClass("choice-btn").text(option);
+            const labelText = activeGrammarSection === "articles" && option === "-"
+                ? "- (без артикля)"
+                : option;
+            const $btn = $("<button>").addClass("choice-btn").text(labelText);
 
             if (answered) {
                 $btn.prop("disabled", true);
@@ -728,9 +878,13 @@ $(document).ready(function () {
         $box.removeClass("hidden feedback-correct feedback-wrong");
         $box.addClass(isCorrect ? "feedback-correct" : "feedback-wrong");
 
+        const displayAnswer = activeGrammarSection === "articles" && item.answer === "-"
+            ? "- (без артикля)"
+            : item.answer;
+
         const statusText = isCorrect
-            ? "Вірно! (" + item.answer + ")"
-            : "Правильна відповідь: " + item.answer;
+            ? "Вірно! (" + displayAnswer + ")"
+            : "Правильна відповідь: " + displayAnswer;
 
         $("#grammar-feedback-status").text(statusText);
         $("#grammar-feedback-translation").text(item.translation ? "Переклад: " + item.translation : "");

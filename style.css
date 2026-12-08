@@ -162,6 +162,104 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:
 .usage-total { font-weight: 600; color: #475569; }
 .usage-metrics { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 5px; border-top: 1px solid #f1f5f9; }
 .usage-metrics strong { font-weight: 600; color: #475569; }
+.theme-btn { width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.theme-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.theory-switcher { flex-wrap: wrap; }
+.theory-tab-btn { flex: 1 1 auto; white-space: nowrap; padding: 9px 10px; }
 
+html.dark-theme body { background: linear-gradient(135deg, #020617 0%, #0b1120 100%); color: #e2e8f0; }
+html.dark-theme .app-container { background: rgba(30, 41, 59, 0.94); border: 1px solid rgba(148, 163, 184, 0.16); box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55); }
+html.dark-theme .app-title,
+html.dark-theme .section-subtitle,
+html.dark-theme .stats-title,
+html.dark-theme .theory-subheading,
+html.dark-theme #current-word,
+html.dark-theme .grammar-sentence,
+html.dark-theme .modal-content h2,
+html.dark-theme .mistakes-title,
+html.dark-theme .settings-label,
+html.dark-theme .mistake-ua { color: #f1f5f9; }
+html.dark-theme .dict-btn { background: #334155; color: #e2e8f0; }
+html.dark-theme .dict-btn:hover { background: #3b82f6; color: #ffffff; }
+html.dark-theme .settings-btn { background: #1e3a8a; color: #bfdbfe; }
+html.dark-theme .settings-btn:hover { background: #2563eb; color: #ffffff; }
+html.dark-theme .main-nav { background: #020617; }
+html.dark-theme .mode-switcher { background: #0f172a; }
+html.dark-theme .mode-btn,
+html.dark-theme .grammar-mode-btn,
+html.dark-theme .theory-tab-btn { color: #94a3b8; }
+html.dark-theme .mode-btn:hover,
+html.dark-theme .grammar-mode-btn:hover,
+html.dark-theme .theory-tab-btn:hover { color: #f1f5f9; }
+html.dark-theme .mode-btn.active,
+html.dark-theme .grammar-mode-btn.active,
+html.dark-theme .theory-tab-btn.active { background: #1e293b; color: #60a5fa; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); }
+html.dark-theme .card,
+html.dark-theme .stats-section { background: #0f172a; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35); }
+html.dark-theme .card { border-color: #1e293b; }
+html.dark-theme .card-correct { border-color: #10b981; background-color: rgba(16, 185, 129, 0.14); }
+html.dark-theme .card-wrong { border-color: #ef4444; background-color: rgba(239, 68, 68, 0.14); }
+html.dark-theme .card-flipped { border-color: #3b82f6; background-color: rgba(59, 130, 246, 0.16); }
+html.dark-theme .card-subword,
+html.dark-theme .step-navigation,
+html.dark-theme .modal-score,
+html.dark-theme .history-info-row,
+html.dark-theme .mistake-note { color: #94a3b8; }
+html.dark-theme .card-hint { color: #64748b; }
+html.dark-theme .nav-btn { background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
+html.dark-theme .nav-btn:hover { background: #3b82f6; border-color: #3b82f6; color: #ffffff; }
+html.dark-theme #translation-input,
+html.dark-theme #grammar-input,
+html.dark-theme .topic-select,
+html.dark-theme .dict-search-input { background: #0f172a; color: #f1f5f9; border-color: #334155; }
+html.dark-theme #translation-input::placeholder,
+html.dark-theme #grammar-input::placeholder,
+html.dark-theme .dict-search-input::placeholder { color: #64748b; }
+html.dark-theme #translation-input:disabled,
+html.dark-theme #grammar-input:disabled { background: #1e293b; color: #94a3b8; border-color: #334155; }
+html.dark-theme .topic-select option { background: #0f172a; color: #f1f5f9; }
+html.dark-theme .choice-btn { background: #0f172a; color: #e2e8f0; border-color: #334155; }
+html.dark-theme .choice-btn:hover:not(:disabled) { border-color: #3b82f6; background: #1e293b; }
+html.dark-theme .choice-btn.choice-correct { border-color: #10b981; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+html.dark-theme .choice-btn.choice-wrong { border-color: #ef4444; background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+html.dark-theme .grammar-tag { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+html.dark-theme .api-notice,
+html.dark-theme .theory-summary { background: rgba(59, 130, 246, 0.14); border-color: #2563eb; color: #bfdbfe; }
+html.dark-theme .grammar-feedback { background: #0f172a; border-color: #334155; }
+html.dark-theme .grammar-feedback.feedback-correct { background: rgba(16, 185, 129, 0.14); border-left-color: #10b981; }
+html.dark-theme .grammar-feedback.feedback-wrong { background: rgba(239, 68, 68, 0.14); border-left-color: #ef4444; }
+html.dark-theme .feedback-status { color: #f1f5f9; }
+html.dark-theme .feedback-translation { color: #94a3b8; }
+html.dark-theme .feedback-explanation { color: #cbd5e1; }
+html.dark-theme .speak-btn,
+html.dark-theme .speak-card-btn { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+html.dark-theme .speak-btn:hover,
+html.dark-theme .speak-card-btn:hover { background: #3b82f6; color: #ffffff; }
+html.dark-theme .table-wrapper { background: #0f172a; border-color: #334155; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); }
+html.dark-theme .theory-table th { background: #020617; color: #f1f5f9; }
+html.dark-theme .theory-table td { border-bottom-color: #1e293b; color: #cbd5e1; }
+html.dark-theme .theory-table tr:nth-child(even) td { background: #162032; }
+html.dark-theme .theory-name { color: #60a5fa; }
+html.dark-theme .theory-formula { color: #f1f5f9; }
+html.dark-theme .theory-example { color: #34d399; }
+html.dark-theme .theory-markers { color: #94a3b8; }
+html.dark-theme .modal-content { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+html.dark-theme .mistakes-list,
+html.dark-theme .dictionary-list { background: #0f172a; border-color: #334155; }
+html.dark-theme .mistake-item { background: #1e293b; }
+html.dark-theme .no-mistakes { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+html.dark-theme .secondary-btn { background: #334155; color: #e2e8f0; }
+html.dark-theme .secondary-btn:hover { background: #475569; }
+html.dark-theme .dict-row { border-bottom-color: #1e293b; }
+html.dark-theme .dict-row:nth-child(even) { background: #162032; }
+html.dark-theme .dict-en { color: #60a5fa; }
+html.dark-theme .dict-ua { color: #cbd5e1; }
+html.dark-theme .close-modal-btn { color: #94a3b8; }
+html.dark-theme .link-action-btn { color: #60a5fa; }
+html.dark-theme .usage-bar { background: #0f172a; border-color: #334155; color: #94a3b8; }
+html.dark-theme .usage-model { color: #94a3b8; }
+html.dark-theme .usage-total,
+html.dark-theme .usage-metrics strong { color: #e2e8f0; }
+html.dark-theme .usage-metrics { border-top-color: #1e293b; }
 
 }

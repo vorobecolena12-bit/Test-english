@@ -5,6 +5,221 @@ const THEME_STORAGE_KEY = "englishTrainerTheme";
 const SPEAKER_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 0 1 0 7.08l-1.42-1.42a3 3 0 0 0 0-4.24l1.42-1.42zm2.83-2.83a9 9 0 0 1 0 12.74l-1.41-1.41a7 7 0 0 0 0-9.92l1.41-1.41z"/></svg>';
 const MOON_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
 const SUN_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h-1v3h2V2h-1zm0 17h-1v3h2v-3h-1zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42-2.12-2.12zm12.02 12.02 1.42-1.42 2.12 2.12-1.42 1.42-2.12-2.12zM2 11v2h3v-2H2zm17 0v2h3v-2h-3zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12-1.42-1.42zm12.02-12.02 2.12-2.12 1.42 1.42-2.12 2.12-1.42-1.42z"/></svg>';
+window.TrainerAnalytics = (function () {
+    const STORAGE_KEY = "englishTrainerAnalyticsV1";
+    const DAILY_GOAL = 20;
+    const DAY_NAMES_UK = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+
+    function getLocalDateKey(dateObj) {
+        const d = dateObj || new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    }
+
+    function shiftDateKey(baseDate, offsetDays) {
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offsetDays);
+        return getLocalDateKey(d);
+    }
+
+    function getDefaultState() {
+        return {
+            bestStreak: 0,
+            totals: {
+                total: 0,
+                correct: 0,
+                vocabTotal: 0,
+                vocabCorrect: 0,
+                grammarTotal: 0,
+                grammarCorrect: 0
+            },
+            dailyLog: {}
+        };
+    }
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return getDefaultState();
+            const parsed = JSON.parse(raw);
+            return {
+                bestStreak: Number(parsed.bestStreak || 0),
+                totals: Object.assign(getDefaultState().totals, parsed.totals || {}),
+                dailyLog: parsed.dailyLog && typeof parsed.dailyLog === "object" ? parsed.dailyLog : {}
+            };
+        } catch (error) {
+            return getDefaultState();
+        }
+    }
+
+    function saveState(state) {
+        const now = new Date();
+        const cutoffKey = shiftDateKey(now, -90);
+        const prunedLog = {};
+
+        Object.keys(state.dailyLog).forEach(key => {
+            if (key >= cutoffKey) {
+                prunedLog[key] = state.dailyLog[key];
+            }
+        });
+
+        state.dailyLog = prunedLog;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function calculateStreaks(dailyLog, storedBest) {
+        const now = new Date();
+        const todayKey = getLocalDateKey(now);
+        const yesterdayKey = shiftDateKey(now, -1);
+
+        let current = 0;
+        let offset = (dailyLog[todayKey] && dailyLog[todayKey].total > 0) ? 0 : -1;
+
+        if (offset === 0 || (dailyLog[yesterdayKey] && dailyLog[yesterdayKey].total > 0)) {
+            while (true) {
+                const key = shiftDateKey(now, offset);
+                if (dailyLog[key] && dailyLog[key].total > 0) {
+                    current++;
+                    offset--;
+                } else {
+                    break;
+                }
+            }
+        }
+
+        const best = Math.max(Number(storedBest || 0), current);
+        return { current, best };
+    }
+
+    function formatPct(correct, total) {
+        if (!total) return "0%";
+        return Math.round((correct / total) * 100) + "%";
+    }
+
+    function renderStrip() {
+        const state = loadState();
+        const todayKey = getLocalDateKey(new Date());
+        const todayTotal = (state.dailyLog[todayKey] && state.dailyLog[todayKey].total) || 0;
+        const streaks = calculateStreaks(state.dailyLog, state.bestStreak);
+        const progressPct = Math.min(100, Math.round((todayTotal / DAILY_GOAL) * 100));
+
+        const $badge = $("#streak-badge");
+        $badge.text(`🔥 ${streaks.current} дн.`);
+        $badge.toggleClass("inactive", streaks.current === 0);
+
+        $("#daily-goal-text").text(`Сьогодні: ${todayTotal} / ${DAILY_GOAL}`);
+        $("#daily-progress-fill").css("width", progressPct + "%");
+    }
+
+    function renderModal() {
+        const state = loadState();
+        const now = new Date();
+        const todayKey = getLocalDateKey(now);
+        const todayTotal = (state.dailyLog[todayKey] && state.dailyLog[todayKey].total) || 0;
+        const streaks = calculateStreaks(state.dailyLog, state.bestStreak);
+
+        $("#kpi-current-streak").text(`${streaks.current} дн.`);
+        $("#kpi-best-streak").text(`Рекорд: ${streaks.best} дн.`);
+        $("#kpi-today-count").text(`${todayTotal} / ${DAILY_GOAL}`);
+        $("#kpi-today-status").text(todayTotal >= DAILY_GOAL ? "Ціль виконано!" : "Денна ціль");
+        $("#kpi-accuracy").text(formatPct(state.totals.correct, state.totals.total));
+        $("#kpi-total-answered").text(`Усього: ${state.totals.total}`);
+
+        $("#breakdown-vocab").text(`${state.totals.vocabTotal} відповідей • ${formatPct(state.totals.vocabCorrect, state.totals.vocabTotal)}`);
+        $("#breakdown-grammar").text(`${state.totals.grammarTotal} відповідей • ${formatPct(state.totals.grammarCorrect, state.totals.grammarTotal)}`);
+
+        const days = [];
+        let maxCount = DAILY_GOAL;
+        for (let i = -6; i <= 0; i++) {
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+            const key = getLocalDateKey(d);
+            const count = (state.dailyLog[key] && state.dailyLog[key].total) || 0;
+            if (count > maxCount) maxCount = count;
+            days.push({
+                dayLabel: DAY_NAMES_UK[d.getDay()],
+                count: count,
+                isToday: i === 0
+            });
+        }
+
+        const $chart = $("#analytics-week-chart");
+        $chart.empty();
+
+        days.forEach(item => {
+            const heightPct = item.count > 0 ? Math.max(8, Math.round((item.count / maxCount) * 100)) : 0;
+            const $col = $("<div>").addClass("week-col" + (item.isToday ? " today" : ""));
+            $col.append($("<span>").addClass("week-count").text(item.count));
+
+            const $barWrap = $("<div>").addClass("week-bar-wrap");
+            $barWrap.append($("<div>").addClass("week-bar").css("height", heightPct + "%"));
+            $col.append($barWrap);
+
+            $col.append($("<span>").addClass("week-day").text(item.dayLabel));
+            $chart.append($col);
+        });
+    }
+
+    function recordAnswer(options) {
+        if (!options) return;
+        const category = options.category === "grammar" ? "grammar" : "vocab";
+        const isCorrect = Boolean(options.isCorrect);
+
+        const state = loadState();
+        const todayKey = getLocalDateKey(new Date());
+
+        if (!state.dailyLog[todayKey]) {
+            state.dailyLog[todayKey] = { total: 0, correct: 0 };
+        }
+
+        state.dailyLog[todayKey].total += 1;
+        state.totals.total += 1;
+
+        if (isCorrect) {
+            state.dailyLog[todayKey].correct += 1;
+            state.totals.correct += 1;
+        }
+
+        if (category === "grammar") {
+            state.totals.grammarTotal += 1;
+            if (isCorrect) state.totals.grammarCorrect += 1;
+        } else {
+            state.totals.vocabTotal += 1;
+            if (isCorrect) state.totals.vocabCorrect += 1;
+        }
+
+        const streaks = calculateStreaks(state.dailyLog, state.bestStreak);
+        state.bestStreak = streaks.best;
+
+        saveState(state);
+        renderStrip();
+    }
+
+    function initUI() {
+        renderStrip();
+
+        $("#open-analytics-btn").on("click", function () {
+            renderModal();
+            $("#analytics-modal").css("display", "flex").hide().fadeIn(200);
+        });
+
+        $("#close-analytics-btn").on("click", function () {
+            $("#analytics-modal").fadeOut(200);
+        });
+
+        $("#reset-analytics-btn").on("click", function () {
+            if (!confirm("Скинути всю статистику та серію днів?")) return;
+            localStorage.removeItem(STORAGE_KEY);
+            renderStrip();
+            renderModal();
+        });
+    }
+
+    return {
+        recordAnswer: recordAnswer,
+        initUI: initUI
+    };
+})();
 
 $(document).ready(async function () {
     let fullDictionary = [];
@@ -287,6 +502,7 @@ $(document).ready(async function () {
             $("#validation-error").text("Правильно: " + currentWord.en);
             cardStates[currentIndex] = false;
         }
+window.TrainerAnalytics.recordAnswer({ category: "vocab", isCorrect: isCorrect });
 
         updateCardSpeakButton(currentWord.en);
         renderChoiceButtons();
@@ -423,6 +639,7 @@ $(document).ready(async function () {
             $("#validation-error").text("Правильно: " + testWords[currentIndex].en);
             cardStates[currentIndex] = false;
         }
+window.TrainerAnalytics.recordAnswer({ category: "vocab", isCorrect: answer === correctEn });
 
         updateCardSpeakButton(testWords[currentIndex].en);
 
@@ -442,6 +659,7 @@ $(document).ready(async function () {
         flashcardQueue.shift();
         correctCount++;
         $("#correct-count").text(correctCount);
+window.TrainerAnalytics.recordAnswer({ category: "vocab", isCorrect: true });
 
         if (flashcardQueue.length === 0) {
             showResults();
@@ -457,6 +675,7 @@ $(document).ready(async function () {
         flashcardQueue.push(repeatedWord);
         wrongCount++;
         $("#wrong-count").text(wrongCount);
+window.TrainerAnalytics.recordAnswer({ category: "vocab", isCorrect: false });
 
         const existingRepeat = flashcardRepeats.get(repeatedWord.en);
         if (existingRepeat) {
@@ -634,6 +853,7 @@ $(document).ready(async function () {
     $("#restart-btn").click(function () {
         startGame(true);
     });
+window.TrainerAnalytics.initUI();
 
     await startGame(true);
 });

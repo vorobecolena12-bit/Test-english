@@ -1,7 +1,10 @@
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR1sejaorscaaf2PnpWtqyxICuFmvOnxd7Kf1nS2NE5ATPIdKwVXIs4qdw3BOoFwv2_dXzP-06qtUoJ/pub?gid=0&single=true&output=tsv";
 const TEST_SIZE = 15;
 const CHOICE_COUNT = 4;
+const THEME_STORAGE_KEY = "englishTrainerTheme";
 const SPEAKER_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 0 1 0 7.08l-1.42-1.42a3 3 0 0 0 0-4.24l1.42-1.42zm2.83-2.83a9 9 0 0 1 0 12.74l-1.41-1.41a7 7 0 0 0 0-9.92l1.41-1.41z"/></svg>';
+const MOON_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
+const SUN_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h-1v3h2V2h-1zm0 17h-1v3h2v-3h-1zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42-2.12-2.12zm12.02 12.02 1.42-1.42 2.12 2.12-1.42 1.42-2.12-2.12zM2 11v2h3v-2H2zm17 0v2h3v-2h-3zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12-1.42-1.42zm12.02-12.02 2.12-2.12 1.42 1.42-2.12 2.12-1.42-1.42z"/></svg>';
 
 $(document).ready(async function () {
     let fullDictionary = [];
@@ -20,6 +23,22 @@ $(document).ready(async function () {
     let hasRevealedCard = false;
     let autoNextTimer = null;
     let preferredEnglishVoice = null;
+
+    function syncThemeButton() {
+        const isDark = document.documentElement.classList.contains("dark-theme");
+        const $btn = $("#theme-toggle-btn");
+        $btn.html(isDark ? SUN_ICON_SVG : MOON_ICON_SVG);
+        $btn.attr("title", isDark ? "Світла тема" : "Темна тема");
+        $btn.attr("aria-label", isDark ? "Увімкнути світлу тему" : "Увімкнути темну тему");
+    }
+
+    $("#theme-toggle-btn").click(function () {
+        const isDark = document.documentElement.classList.toggle("dark-theme");
+        localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
+        syncThemeButton();
+    });
+
+    syncThemeButton();
 
     function selectEnglishVoice() {
         if (!("speechSynthesis" in window)) return;
@@ -617,25 +636,4 @@ $(document).ready(async function () {
     });
 
     await startGame(true);
-    $(document).ready(function () {
-    const THEME_STORAGE_KEY = "englishTrainerTheme";
-    const MOON_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
-    const SUN_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h-1v3h2V2h-1zm0 17h-1v3h2v-3h-1zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42-2.12-2.12zm12.02 12.02 1.42-1.42 2.12 2.12-1.42 1.42-2.12-2.12zM2 11v2h3v-2H2zm17 0v2h3v-2h-3zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12-1.42-1.42zm12.02-12.02 2.12-2.12 1.42 1.42-2.12 2.12-1.42-1.42z"/></svg>';
-
-    function syncThemeButton() {
-        const isDark = document.documentElement.classList.contains("dark-theme");
-        const $btn = $("#theme-toggle-btn");
-        $btn.html(isDark ? SUN_ICON_SVG : MOON_ICON_SVG);
-        $btn.attr("title", isDark ? "Світла тема" : "Темна тема");
-        $btn.attr("aria-label", isDark ? "Увімкнути світлу тему" : "Увімкнути темну тему");
-    }
-
-    $("#theme-toggle-btn").click(function () {
-        const isDark = document.documentElement.classList.toggle("dark-theme");
-        localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
-        syncThemeButton();
-    });
-
-    syncThemeButton();
-});
 });

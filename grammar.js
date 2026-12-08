@@ -905,6 +905,9 @@ $(document).ready(function () {
 
         userAnswers[currentIndex] = cleanedInput;
         questionStates[currentIndex] = isCorrect;
+if (window.TrainerAnalytics) {
+    window.TrainerAnalytics.recordAnswer({ category: "grammar", isCorrect: isCorrect });
+}
 
         if (isCorrect) {
             correctCount++;
